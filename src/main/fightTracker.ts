@@ -4,9 +4,6 @@ export type FightOutcome = "kill" | "wipe";
 
 export type FightEvent =
   | { type: "fight-started"; encounterId?: string; encounterName?: string }
-  /** ageMs is how long ago it was cast. The game writes its log in batches, so lines can arrive late. */
-  | { type: "bloodlust"; ageMs: number }
-  | { type: "health"; percent: number }
   | {
       type: "fight-ended";
       encounterName?: string;
@@ -25,28 +22,6 @@ interface FightUnit {
   wasHurt: boolean;
 }
 
-/**
- * Buffs and the debuffs that follow them. Every version, drums included, leaves one of the debuffs,
- * so new drums are recognized even before their buff is listed here.
- */
-const BLOODLUST_AURA_IDS = new Set([
-  "2825", // Bloodlust
-  "32182", // Heroism
-  "80353", // Time Warp
-  "264667", // Primal Rage
-  "390386", // Fury of the Aspects
-  "466904", // Harrier's Cry
-  "444257", // Thunderous Drums
-  "57723", // Exhaustion
-  "57724", // Sated
-  "80354", // Temporal Displacement
-  "160455", // Fatigued
-  "264689", // Fatigued
-  "390435" // Exhaustion
-]);
-/** The debuff lasts ten minutes, so a second one this soon is the same cast reaching another player. */
-const BLOODLUST_REPEAT_MS = 5 * 60_000;
-
 /** Where the advanced logging block starts: after the event's units, and its spell when it has one. */
 const HEALTH_FIELD_INDEX = new Map([
   ["SPELL_DAMAGE", 11],
@@ -57,79 +32,58 @@ const HEALTH_FIELD_INDEX = new Map([
   ["SWING_DAMAGE_LANDED", 8]
 ]);
 
-/** Bloodlust can be cast on the way in, and is then logged before the pull. */
-const BLOODLUST_BEFORE_PULL_MS = 10_000;
-
-const HEALTH_INTERVAL_MS = 250;
 /** Leaves room for the scratches a helper picks up from splash damage. */
 const HURT_BELOW = 0.995;
 const FRIENDLY_REACTION_FLAG = 0x10;
-const MAX_PLAUSIBLE_LAG_MS = 10 * 60_000;
 
-/** Follows one raid fight through the combat log: Bloodlust, boss health and how it ended. */
+/**
+ * Follows one raid fight through the combat log, to say how it ended and how much health the boss had left.
+ *
+ * The game writes the start and end of a fight at once, but holds most other lines back until later in
+ * the fight or its end. Boss health is therefore only known when the fight is over.
+ */
 export class FightTracker {
   private active = false;
   private encounterName = "";
   private startedAt: number | null = null;
-  private bloodlustAt: number | null = null;
-  private lastHealthAt = 0;
-  private lastPercent: number | null = null;
   private units = new Map<string, FightUnit>();
 
-  acceptLine(line: string, pullEvent: PullEvent | null, now: number): FightEvent[] {
+  acceptLine(line: string, pullEvent: PullEvent | null, now: number): FightEvent | null {
     if (pullEvent) {
-      return pullEvent.type === "pull-started" ? this.start(pullEvent, now) : [this.end(pullEvent, now)];
+      return pullEvent.type === "pull-started" ? this.start(pullEvent, now) : this.end(pullEvent, now);
     }
-    const event = this.readLine(line, now);
-    return event ? [event] : [];
+    if (this.active) {
+      this.readLine(line);
+    }
+    return null;
   }
 
-  private readLine(line: string, now: number): FightEvent | null {
+  private readLine(line: string): void {
     const eventName = readEventName(line);
-    if (eventName === "SPELL_AURA_APPLIED") {
-      const bloodlust = this.readBloodlust(line, now);
-      return this.active ? bloodlust : null;
-    }
-    if (!this.active) {
-      return null;
-    }
     if (eventName === "UNIT_DIED") {
       const unit = this.units.get(parseCombatLogLine(line)?.fields[4] ?? "");
       if (unit) {
         unit.current = 0;
       }
-      return unit ? this.reportHealth(now) : null;
+      return;
     }
 
     const healthIndex = HEALTH_FIELD_INDEX.get(eventName);
-    if (healthIndex === undefined || !(line.includes("Creature-") || line.includes("Vehicle-"))) {
-      return null;
+    if (healthIndex !== undefined && (line.includes("Creature-") || line.includes("Vehicle-"))) {
+      this.readHealth(line, healthIndex);
     }
-    return this.readHealth(line, healthIndex) ? this.reportHealth(now) : null;
   }
 
-  private start(pullEvent: PullEvent, now: number): FightEvent[] {
+  private start(pullEvent: PullEvent, now: number): FightEvent {
     this.active = true;
     this.encounterName = pullEvent.encounterName ?? "";
     this.startedAt = parseLogTime(pullEvent.timestamp, now);
-    if (this.bloodlustAt !== null && this.isBeforePull(this.bloodlustAt)) {
-      this.bloodlustAt = null;
-    }
-    this.lastHealthAt = 0;
-    this.lastPercent = null;
     this.units.clear();
-    const started: FightEvent = {
+    return {
       type: "fight-started",
       encounterId: pullEvent.encounterId,
       encounterName: pullEvent.encounterName
     };
-    return this.bloodlustAt === null
-      ? [started]
-      : [started, { type: "bloodlust", ageMs: getAge(this.bloodlustAt, now) }];
-  }
-
-  private isBeforePull(time: number): boolean {
-    return this.startedAt !== null && time < this.startedAt - BLOODLUST_BEFORE_PULL_MS;
   }
 
   private end(pullEvent: PullEvent, now: number): FightEvent {
@@ -152,35 +106,18 @@ export class FightTracker {
     };
   }
 
-  private readBloodlust(line: string, now: number): FightEvent | null {
-    const parsed = parseCombatLogLine(line);
-    if (!parsed || !BLOODLUST_AURA_IDS.has(parsed.fields[8]) || !parsed.fields[4].startsWith("Player-")) {
-      return null;
-    }
-
-    const castAt = parseLogTime(parsed.timestamp, now) ?? now;
-    const isRepeat = this.bloodlustAt !== null && castAt - this.bloodlustAt < BLOODLUST_REPEAT_MS;
-    // Lines can be out of order, so one from the last pull may still turn up in this one.
-    if (this.active && (isRepeat || this.isBeforePull(castAt))) {
-      return null;
-    }
-    this.bloodlustAt = castAt;
-    return { type: "bloodlust", ageMs: getAge(castAt, now) };
-  }
-
-  /** Whether the line had an enemy's health in it. */
-  private readHealth(line: string, index: number): boolean {
+  private readHealth(line: string, index: number): void {
     const fields = parseCombatLogLine(line)?.fields ?? [];
     // Depending on the event, the health belongs to the attacker or to the target.
     const guid = fields[index];
     if (!guid || !/^(Creature|Vehicle)-/.test(guid)) {
-      return false;
+      return;
     }
     const unitIndex = guid === fields[4] ? 4 : guid === fields[0] ? 0 : -1;
     const current = Number(fields[index + 2]);
     const max = Number(fields[index + 3]);
     if (unitIndex === -1 || !(max > 0) || !(current >= 0) || Number(fields[unitIndex + 2]) & FRIENDLY_REACTION_FLAG) {
-      return false;
+      return;
     }
 
     this.units.set(guid, {
@@ -189,20 +126,6 @@ export class FightTracker {
       max,
       wasHurt: current / max < HURT_BELOW || Boolean(this.units.get(guid)?.wasHurt)
     });
-    return true;
-  }
-
-  private reportHealth(now: number): FightEvent | null {
-    if (now - this.lastHealthAt < HEALTH_INTERVAL_MS) {
-      return null;
-    }
-    this.lastHealthAt = now;
-    const percent = this.getHealthPercent();
-    if (percent === null || percent === this.lastPercent) {
-      return null;
-    }
-    this.lastPercent = percent;
-    return { type: "health", percent };
   }
 
   private getHealthPercent(): number | null {
@@ -244,12 +167,6 @@ function isCloserToDeath(unit: FightUnit, other: FightUnit): boolean {
     return other.current === 0;
   }
   return unit.current / unit.max < other.current / other.max;
-}
-
-/** How long ago something was logged, or 0 when the clocks make no sense together. */
-function getAge(time: number, now: number): number {
-  const ageMs = now - time;
-  return ageMs > 0 && ageMs < MAX_PLAUSIBLE_LAG_MS ? ageMs : 0;
 }
 
 function largestHealth(units: FightUnit[]): number {

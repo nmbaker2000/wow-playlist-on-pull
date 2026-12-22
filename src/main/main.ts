@@ -17,7 +17,6 @@ import {
 import { FightMusic } from "./fightMusic";
 import { registerFightMusicIpc } from "./fightMusicIpc";
 import { MomentPlayer } from "./momentPlayer";
-import { createHoldScript, createResumeScript } from "./songTransitions";
 import { PullDetector, PullEvent } from "./pullDetector";
 import { applyPlaybackVolumeToWebContents, normalizePlaybackVolume } from "./playerVolume";
 import { appIconPath, appId, appName, applyAppWindowIcon } from "./appIdentity";
@@ -92,12 +91,10 @@ let detector = new PullDetector();
 let playerStatus: PlayerStatus = "idle";
 let currentPlaybackUrl: string | null = null;
 let preloadToken = 0;
-let holdMuteTimer: ReturnType<typeof setTimeout> | undefined;
 let youtubePrivacyReady: Promise<void> | null = null;
 
 const PLAYER_LOAD_TIMEOUT_MS = 12_000;
 const PLAYER_SETTLE_MS = 2_500;
-const PULL_SONG_FADE_MS = 600;
 const YOUTUBE_LOGIN_URL = "https://www.youtube.com/account";
 const YOUTUBE_EMBED_REFERRER = "https://www.youtube.com/";
 
@@ -115,8 +112,6 @@ const momentPlayer = new MomentPlayer({
 const fightMusic = new FightMusic({
   getMoments: () => settings.fightMoments,
   player: momentPlayer,
-  holdPullSong,
-  resumePullSong,
   startPullSong: startConfiguredPlaylist,
   stopPullSong: () =>
     stopConfiguredPlaylist({ rePreload: settings.preloadEnabled && tailer !== null, closeWindow: false }),
@@ -331,11 +326,9 @@ ipcMain.handle("app:start-watching", async () => {
     if (pullEvent.type === "pull-started") {
       addSeenEncounter(pullEvent);
       sendPullActivity(pullEvent);
-      void startConfiguredPlaylist(pullEvent)
-        .then(() => fightMusic.pullSongStarted())
-        .catch((error) => {
-          sendPlayerError(error);
-        });
+      void startConfiguredPlaylist(pullEvent).catch((error) => {
+        sendPlayerError(error);
+      });
     } else {
       sendPullActivity(pullEvent);
       void stopConfiguredPlaylist({
@@ -630,34 +623,6 @@ async function loadPausedSong(window: BrowserWindow, selection: PlaylistRule["se
   await settlePlayerWindow();
   await setupShuffleIfEnabled(window, selection);
   await pausePlayerWindow(window);
-}
-
-function holdPullSong(): void {
-  const window = playerWindow;
-  if (!window || window.isDestroyed()) {
-    return;
-  }
-
-  void window.webContents.executeJavaScript(createHoldScript(PULL_SONG_FADE_MS)).catch(() => undefined);
-  // Mute as well, because a song that is still loading would start playing by itself.
-  clearTimeout(holdMuteTimer);
-  holdMuteTimer = setTimeout(() => {
-    if (!window.isDestroyed()) {
-      window.webContents.setAudioMuted(true);
-    }
-  }, PULL_SONG_FADE_MS);
-}
-
-function resumePullSong(): void {
-  clearTimeout(holdMuteTimer);
-  if (!playerWindow || playerWindow.isDestroyed()) {
-    return;
-  }
-
-  playerWindow.webContents.setAudioMuted(false);
-  void playerWindow.webContents
-    .executeJavaScript(createResumeScript(settings.playbackVolume, PULL_SONG_FADE_MS))
-    .catch(() => undefined);
 }
 
 function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProviderId }): BrowserWindow {
