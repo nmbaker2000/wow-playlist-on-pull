@@ -315,7 +315,11 @@ function handleYouTube(request) {
 function finish(error) {
   clearTimeout(deadline);
   console.log(error ? `FAILED: ${error.stack}` : "All pulls passed.");
-  rmSync(home, { recursive: true, force: true, maxRetries: 3 });
+  try {
+    rmSync(home, { recursive: true, force: true, maxRetries: 3 });
+  } catch {
+    // Windows keeps the folder locked until the app has closed. It is in the temp folder, so it can stay.
+  }
   app.exit(error ? 1 : 0);
 }
 
