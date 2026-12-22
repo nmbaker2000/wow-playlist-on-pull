@@ -2,11 +2,13 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { PlayerStatus } from "./playerLifecycle";
 import type { PullEvent } from "./pullDetector";
 import type { PlaylistProviderAccountActionId, PlaylistProviderId } from "./playlistProviders";
-import type { LocalMediaSelection } from "./playlistProviders";
+import type { LocalMediaSelection, PlaylistSelection } from "./playlistProviders";
 import type { ProviderPlaylistOption, YouTubeLibraryState } from "./playlistProviders";
 import type { PlaylistRule, PlaylistRuleSettings } from "./playlistRules";
 import type { CombatLogCandidate } from "./combatLogDiscovery";
 import type { YouTubePrivacyStatus } from "./youtubeSessionPrivacy";
+import type { PullFeel } from "./pullFeel/pullFeelSettings";
+import type { SongInfo } from "./pullFeel/songLibrary";
 
 export interface RendererActivityEvent {
   message: string;
@@ -21,6 +23,7 @@ export interface RendererState {
     youtubeOAuthClientSecret: string;
     defaultPlaylist: PlaylistRuleSettings;
     playlistRules: PlaylistRule[];
+    pullFeel: PullFeel;
     seenEncounters: RendererEncounterInfo[];
     preloadEnabled: boolean;
     playbackVolume: number;
@@ -75,6 +78,14 @@ const api = {
     preloadEnabled: boolean;
   }): Promise<RendererState["settings"]> => ipcRenderer.invoke("app:save-settings", settings),
   setPlaybackVolume: (volume: number): Promise<number> => ipcRenderer.invoke("app:set-playback-volume", volume),
+  setPullFeel: (feel: PullFeel): Promise<PullFeel> => ipcRenderer.invoke("app:set-pull-feel", feel),
+  listSongs: (localMedia: LocalMediaSelection): Promise<SongInfo[]> =>
+    ipcRenderer.invoke("app:list-songs", localMedia),
+  /** Null goes back to the drop. */
+  setSongStart: (songPath: string, seconds: number | null): Promise<SongInfo> =>
+    ipcRenderer.invoke("app:set-song-start", songPath, seconds),
+  /** Plays a song the way a pull would. */
+  rehearse: (selection: PlaylistSelection): Promise<void> => ipcRenderer.invoke("app:rehearse", selection),
   setTheme: (theme: RendererState["settings"]["theme"]): Promise<RendererState["settings"]["theme"]> =>
     ipcRenderer.invoke("app:set-theme", theme),
   saveOAuthCredentials: (credentials: {
@@ -113,6 +124,16 @@ const api = {
       callback(activityEvent);
     ipcRenderer.on("app:activity-event", listener);
     return () => ipcRenderer.off("app:activity-event", listener);
+  },
+  onSongUpdated: (callback: (song: SongInfo) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, song: SongInfo) => callback(song);
+    ipcRenderer.on("app:song-updated", listener);
+    return () => ipcRenderer.off("app:song-updated", listener);
+  },
+  onRehearsalEnded: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on("app:rehearsal-ended", listener);
+    return () => ipcRenderer.off("app:rehearsal-ended", listener);
   },
   onProviderAccounts: (callback: (accounts: RendererProviderAccount[]) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, accounts: RendererProviderAccount[]) =>

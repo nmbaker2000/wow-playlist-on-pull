@@ -7,6 +7,7 @@
     <title>WoW Pull Playlist</title>
     <link rel="stylesheet" href="./theme.css" />
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./songList.css" />
   </head>
   <body data-mood="off">
     <aside class="stage">
@@ -110,6 +111,32 @@
           </div>
         </section>
 
+        <section class="setup-group" id="pullFeel">
+          <h2>The pull</h2>
+          <div>
+            <label class="check">
+              <input name="startAtDrop" type="checkbox" />
+              Start my files at the drop
+            </label>
+            <label class="check">
+              <input name="evenLoudness" type="checkbox" />
+              Play my files at the same loudness
+            </label>
+            <label class="check">
+              <input name="hidePlayer" type="checkbox" />
+              Keep the player window hidden while it plays
+            </label>
+            <fieldset>
+              <legend>When the pull ends</legend>
+              <div class="choice">
+                <label><input type="radio" name="ending" value="record" />Slow the record to a stop</label>
+                <label><input type="radio" name="ending" value="fade" />Fade out</label>
+                <label><input type="radio" name="ending" value="cut" />Cut</label>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+
         <section class="setup-group">
           <h2>App</h2>
           <div>
@@ -133,6 +160,7 @@
         </section>
       </div>
     </main>
+    <script src="./songList.js"></script>
     <script src="./renderer.js"></script>
   </body>
 </html>

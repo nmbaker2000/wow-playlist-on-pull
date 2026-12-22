@@ -1,5 +1,6 @@
 import type { PlaylistInput, PlaylistProvider, ProviderPlaylistOption } from "./types";
 import { YouTubePlaylistLibrary } from "./youtubeLibrary";
+import { getYouTubeStartSeconds } from "../pullFeel/youtubeStart";
 
 export class YouTubePlaylistProvider implements PlaylistProvider {
   readonly id = "youtube";
@@ -25,6 +26,10 @@ export class YouTubePlaylistProvider implements PlaylistProvider {
 
     if (playlist.videoId && (!playlist.playlistId || !input.shuffleEnabled)) {
       url.searchParams.set("v", playlist.videoId);
+      const startSeconds = getYouTubeStartSeconds(input.playlistUrlOrId);
+      if (startSeconds > 0) {
+        url.searchParams.set("t", `${startSeconds}s`);
+      }
     }
 
     if (playlist.playlistId) {

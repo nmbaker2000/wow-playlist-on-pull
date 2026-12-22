@@ -22,6 +22,7 @@
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node scripts/run-tests.mjs",
     "smoke:youtube": "npm run build && electron scripts/smoke-youtube-playback.cjs",
+    "smoke:pulls": "npm run build && electron scripts/smoke-pulls.cjs",
     "screenshots:readme": "npm run build && electron scripts/capture-readme-screenshots.cjs"
   },
   "keywords": [

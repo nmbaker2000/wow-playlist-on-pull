@@ -8,6 +8,7 @@ import {
   type PlaylistRule,
   type PlaylistRuleSettings
 } from "./playlistRules";
+import { createDefaultPullFeel, normalizePullFeel, type PullFeel } from "./pullFeel/pullFeelSettings";
 
 export interface EncounterInfo {
   encounterId: string;
@@ -23,6 +24,7 @@ export interface AppSettings {
   youtubeOAuthClientSecret: string;
   defaultPlaylist: PlaylistRuleSettings;
   playlistRules: PlaylistRule[];
+  pullFeel: PullFeel;
   seenEncounters: EncounterInfo[];
   preloadEnabled: boolean;
   playbackVolume: number;
@@ -47,6 +49,7 @@ export function createDefaultSettings(): AppSettings {
       selection: createManualPlaylistSelection("youtube", "")
     },
     playlistRules: [],
+    pullFeel: createDefaultPullFeel(),
     seenEncounters: [],
     preloadEnabled: true,
     playbackVolume: 1
@@ -89,6 +92,7 @@ export function migrateRawSettings(
     youtubeOAuthClientSecret: encryptedCredentials.youtubeOAuthClientSecret || "",
     defaultPlaylist: migratePlaylistRuleSettings(raw.defaultPlaylist ?? defaults.defaultPlaylist),
     playlistRules: (raw.playlistRules ?? []).map((rule) => migratePlaylistRule(rule)),
+    pullFeel: normalizePullFeel(raw.pullFeel),
     seenEncounters: Array.isArray(raw.seenEncounters) ? raw.seenEncounters : [],
     preloadEnabled: typeof raw.preloadEnabled === "boolean" ? raw.preloadEnabled : true,
     playbackVolume: normalizePlaybackVolume(volumeSource)
