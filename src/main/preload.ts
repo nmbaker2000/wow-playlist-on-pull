@@ -108,6 +108,11 @@ const api = {
     ipcRenderer.on("app:watch-error", listener);
     return () => ipcRenderer.off("app:watch-error", listener);
   },
+  onLogPath: (callback: (logPath: string) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, logPath: string) => callback(logPath);
+    ipcRenderer.on("app:log-path", listener);
+    return () => ipcRenderer.off("app:log-path", listener);
+  },
   onActivityEvent: (callback: (event: RendererActivityEvent) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, activityEvent: RendererActivityEvent) =>
       callback(activityEvent);

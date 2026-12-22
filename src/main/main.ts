@@ -305,6 +305,15 @@ ipcMain.handle("app:start-watching", async () => {
     }
   });
 
+  tailer.on("quiet", endUnfinishedPull);
+  tailer.on("switched", (logPath) => {
+    endUnfinishedPull();
+    settings.logPath = logPath;
+    void persistSettings();
+    mainWindow?.webContents.send("app:log-path", logPath);
+    sendActivity(`Reading ${path.basename(logPath)}`);
+  });
+
   tailer.on("error", (error) => {
     sendWatcherError(error.message);
   });
@@ -394,6 +403,19 @@ ipcMain.handle("app:disconnect-provider-library", async (_event, providerId: Pla
   mainWindow?.webContents.send("app:provider-accounts", await getProviderAccountStates());
   return state;
 });
+
+/** Stops the song of a pull whose end will not be logged, because the game closed or its log stopped. */
+function endUnfinishedPull(): void {
+  const pullEvent = detector.endUnfinishedPull();
+  if (!pullEvent) {
+    return;
+  }
+
+  mainWindow?.webContents.send("app:pull-event", pullEvent);
+  sendPullActivity(pullEvent);
+  void stopConfiguredPlaylist({ rePreload: settings.preloadEnabled && tailer !== null, closeWindow: false });
+  sendActivity("Playlist stopped");
+}
 
 function stopWatchingLog(): void {
   tailer?.stop();

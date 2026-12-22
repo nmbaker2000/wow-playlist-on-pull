@@ -290,6 +290,7 @@ async function bootstrap(): Promise<void> {
   window.wowPullPlaylist.onWatchError((message) => {
     setStatus(`Combat log problem: ${message}`);
   });
+  window.wowPullPlaylist.onLogPath(setLogPath);
   window.wowPullPlaylist.onProviderAccounts((accounts) => {
     renderProviderAccounts(accounts);
     reconcileProviderSignInStatus(accounts);

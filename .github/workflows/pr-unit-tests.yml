@@ -31,5 +31,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Play made-up raids to the app
+        timeout-minutes: 5
+        run: npm run smoke:raid
+
       - name: Test
         run: npm run test
