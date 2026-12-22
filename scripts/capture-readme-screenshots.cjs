@@ -32,24 +32,24 @@ const state = {
     playlistRules: [
       {
         id: "rule-1",
-        label: "Dimensius, the All-Devouring",
+        label: "Ula'tek",
         providerId: "youtube",
         playlistUrlOrId: "https://www.youtube.com/watch?v=demo",
         selection: {
           providerId: "youtube",
-          playlistId: "YT-Dimensius",
+          playlistId: "YT-Final",
           playlistTitle: "Final Boss Burn",
           playlistUrlOrId: "https://www.youtube.com/watch?v=demo",
           source: "manual",
           shuffleEnabled: false
         },
-        encounterId: "3133",
-        encounterName: "Dimensius, the All-Devouring",
+        encounterId: "3401",
+        encounterName: "Ula'tek",
         isDefault: false
       },
       {
         id: "rule-2",
-        label: "Rik Reverb",
+        label: "Sszorak",
         providerId: "local",
         playlistUrlOrId: "",
         selection: {
@@ -62,13 +62,13 @@ const state = {
             folderPaths: ["C:\\\\Music\\\\Raid Night"]
           }
         },
-        encounterId: "3014",
-        encounterName: "Rik Reverb",
+        encounterId: "3402",
+        encounterName: "Sszorak",
         isDefault: false
       },
       {
         id: "rule-3",
-        label: "The One-Armed Bandit",
+        label: "The Twin Fangs",
         providerId: "youtube",
         playlistUrlOrId: "PL-Casino",
         selection: {
@@ -79,17 +79,17 @@ const state = {
           source: "account",
           shuffleEnabled: false
         },
-        encounterId: "3015",
-        encounterName: "The One-Armed Bandit",
+        encounterId: "3403",
+        encounterName: "The Twin Fangs",
         isDefault: false
       }
     ],
     seenEncounters: [
-      { encounterId: "3133", encounterName: "Dimensius, the All-Devouring", difficultyId: 16, groupSize: 20 },
-      { encounterId: "3129", encounterName: "Plexus Sentinel", difficultyId: 16, groupSize: 20 },
-      { encounterId: "3135", encounterName: "Nexus-King Salhadaar", difficultyId: 16, groupSize: 20 },
-      { encounterId: "3014", encounterName: "Rik Reverb", difficultyId: 15, groupSize: 20 },
-      { encounterId: "3015", encounterName: "The One-Armed Bandit", difficultyId: 15, groupSize: 20 }
+      { encounterId: "3401", encounterName: "Ula'tek", difficultyId: 16, groupSize: 20 },
+      { encounterId: "3404", encounterName: "Kith'ix", difficultyId: 16, groupSize: 20 },
+      { encounterId: "3405", encounterName: "Rotmire", difficultyId: 16, groupSize: 20 },
+      { encounterId: "3402", encounterName: "Sszorak", difficultyId: 15, groupSize: 20 },
+      { encounterId: "3403", encounterName: "The Twin Fangs", difficultyId: 15, groupSize: 20 }
     ],
     preloadEnabled: true,
     playbackVolume: 0.72
@@ -202,7 +202,7 @@ async function main() {
 
   const window = new BrowserWindow({
     width: 1180,
-    height: 780,
+    height: 860,
     show: false,
     backgroundColor: "#0a0909",
     webPreferences: {

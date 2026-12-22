@@ -37,8 +37,8 @@ In World of Warcraft, enable combat logging:
 Then open WoW Pull Playlist and:
 
 1. In **Setup**, select the active combat log file. It is usually under `World of Warcraft\_retail_\Logs\WoWCombatLog.txt`.
-2. In **Setlist**, pick the song for every boss.
-3. Optionally give a boss its own song. Bosses appear on the setlist as you pull them.
+2. In **Setlist**, pick a default song.
+3. Optionally give a boss its own song. Every live Midnight raid boss is on the setlist.
 4. Click **Start listening** before the pull.
 
 Supported playback sources:

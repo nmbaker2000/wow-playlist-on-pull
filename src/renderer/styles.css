@@ -42,7 +42,8 @@ body {
 
 body {
   display: grid;
-  grid-template-columns: 352px minmax(0, 1fr);
+  --stage: max(352px, 36vw);
+  grid-template-columns: var(--stage) minmax(0, 1fr);
   margin: 0;
   background: var(--bg);
   color: var(--text);
@@ -201,7 +202,7 @@ legend {
 /* Stage: the light on the record shows the state, so it reads from across the room. */
 
 .stage {
-  --size: min(540px, 76vh);
+  --size: min(76vh, calc(var(--stage) * 1.55));
   position: relative;
   display: flex;
   flex-direction: column;
@@ -214,7 +215,12 @@ legend {
 .stage .record {
   position: absolute;
   top: calc(var(--size) * -0.13);
-  left: calc(var(--size) * -0.45);
+  left: calc(var(--stage) - var(--size) * 1.11);
+}
+
+/* Fade the glow out before the edge of the stage. */
+.stage .record::after {
+  mask-image: linear-gradient(to right, #000 calc(var(--size) * 1.28), transparent calc(var(--size) * 1.5));
 }
 
 .booth {
@@ -289,13 +295,13 @@ legend {
 /* Main side */
 
 .page {
-  height: 100vh;
+  height: 100%;
   padding: 0 32px 40px;
   overflow: hidden auto;
 }
 
 .page > * {
-  max-width: 860px;
+  max-width: 1280px;
   margin-inline: auto;
 }
 
@@ -418,6 +424,11 @@ legend {
   color: var(--accent);
 }
 
+.seasons {
+  display: grid;
+  gap: 0 56px;
+}
+
 .cue-editor {
   display: grid;
   gap: 16px;
@@ -453,11 +464,6 @@ legend {
   justify-content: space-between;
   gap: 16px;
   min-height: 40px;
-}
-
-.setlist-note {
-  padding: 24px 0;
-  color: var(--muted);
 }
 
 /* Setup */
@@ -535,6 +541,33 @@ details[open] > :not(summary) {
   font-weight: 500;
 }
 
+/* Large windows: both seasons side by side, then everything a step bigger. */
+@media (min-width: 1500px) {
+  .seasons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .booth {
+    max-width: 440px;
+    zoom: 1.2;
+  }
+
+  .page {
+    padding-inline: 48px;
+  }
+}
+
+@media (min-width: 2200px) {
+  .booth {
+    zoom: 1.5;
+  }
+
+  .page {
+    zoom: 1.25;
+  }
+}
+
 /* The window cannot get this narrow, but zooming in can. */
 @media (max-width: 760px) {
   html,
@@ -547,6 +580,7 @@ details[open] > :not(summary) {
   }
 
   .stage {
+    --stage: 230px;
     --size: 360px;
     padding-top: 340px;
   }

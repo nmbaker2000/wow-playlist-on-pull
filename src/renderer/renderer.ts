@@ -89,11 +89,16 @@ interface ProviderOption {
   label: string;
 }
 
-interface EncounterCatalogEntry {
-  expansion: string;
-  raid: string;
-  bossNames: string[];
-  encounterIds?: string[];
+interface Raid {
+  name: string;
+  season: string;
+  bosses: RaidBoss[];
+}
+
+interface RaidBoss {
+  name: string;
+  /** Other names the combat log or an older setlist may use. */
+  aliases?: string[];
 }
 
 /** One line of the setlist: a boss and the song that plays for it. */
@@ -101,15 +106,11 @@ interface Cue {
   id: string;
   encounterId: string;
   encounterName: string;
+  /** The boss is in RAIDS, so it is always on the setlist. */
+  listed: boolean;
   /** Seen in the combat log, so its encounter ID is known to be right. */
   seen: boolean;
   selection: PlaylistSelection;
-}
-
-interface RaidGroup {
-  expansion: string;
-  raid: string;
-  cues: Cue[];
 }
 
 const stageTitle = getElement<HTMLElement>("#stageTitle");
@@ -145,127 +146,82 @@ let livePull: EncounterInfo | null = null;
 let providers: ProviderOption[] = [];
 let defaultCue: Cue = createCue({ id: DEFAULT_CUE_ID });
 let bossCues: Cue[] = [];
+/** Bosses from before Midnight. Kept off the setlist, but songs saved for them still play. */
+let olderCues: Cue[] = [];
 let openCueId: string | null = null;
 let awaitingProviderSignIn = false;
 let currentTheme: AppTheme = "dark";
 let saveTimer: number | undefined;
 const providerPlaylistOptions = new Map<PlaylistProviderId, ProviderPlaylistOption[]>();
 
-const CUSTOM_ENCOUNTER_EXPANSION = "";
-const CUSTOM_ENCOUNTER_RAID = "Other bosses";
-const ENCOUNTER_CATALOG: EncounterCatalogEntry[] = [
+/** Midnight raids that are live, newest season first. Add new raids here as they open. */
+const RAIDS: Raid[] = [
   {
-    expansion: "Midnight",
-    raid: "Voidspire",
-    bossNames: [
-      "Imperator Averzian",
-      "Vorasius",
-      "Fallen-King Salhadaar",
-      "Fallen-King Shalhadaar",
-      "Vaelgor & Ezzorak",
-      "Lightblinded Vanguard",
-      "Crown of the Cosmos"
+    name: "The Venomous Abyss",
+    season: "Season 2",
+    bosses: [
+      { name: "Nek'zali the Soulcoiler" },
+      { name: "Entombed Sentinels" },
+      { name: "The Lost Explorers" },
+      { name: "Vashnik the Malignant" },
+      { name: "Sszorak" },
+      { name: "The Twin Fangs" },
+      { name: "The Coiled Altar" },
+      { name: "Ula'tek" }
     ]
   },
   {
-    expansion: "Midnight",
-    raid: "Dreamrift",
-    bossNames: ["Chimaerus", "Chimaerus the Undreamt God"]
-  },
-  {
-    expansion: "Midnight",
-    raid: "March on Quel'Danas",
-    bossNames: ["Belo'ren, Child of Al'ar", "Belo'ren", "Midnight Falls", "L'ura"]
-  },
-  {
-    expansion: "The War Within",
-    raid: "Manaforge Omega",
-    bossNames: [
-      "Plexus Sentinel",
-      "Loom'ithar",
-      "Soulbinder Naazindhri",
-      "Forgeweaver Araz",
-      "The Soul Hunters",
-      "Fractillus",
-      "Nexus-King Salhadaar",
-      "Dimensius, the All-Devouring"
+    name: "The Unbinding of Kith'ix",
+    season: "Season 2",
+    bosses: [
+      { name: "Kith'ix" }
     ]
   },
   {
-    expansion: "The War Within",
-    raid: "Liberation of Undermine",
-    bossNames: [
-      "Vexie and the Geargrinders",
-      "Cauldron of Carnage",
-      "Rik Reverb",
-      "Stix Bunkjunker",
-      "Sprocketmonger Lockenstock",
-      "The One-Armed Bandit",
-      "Mug'Zee, Heads of Security",
-      "Chrome King Gallywix"
+    name: "The Tidebound Grotto",
+    season: "Season 2",
+    bosses: [
+      { name: "Nymrissa Wavecaller" }
     ]
   },
   {
-    expansion: "The War Within",
-    raid: "Nerub-ar Palace",
-    bossNames: [
-      "Ulgrax the Devourer",
-      "The Bloodbound Horror",
-      "Sikran, Captain of the Sureki",
-      "Sikran",
-      "Rasha'nan",
-      "Broodtwister Ovi'nax",
-      "Eggtender Ovi'nax",
-      "Nexus-Princess Ky'veza",
-      "The Silken Court",
-      "Queen Ansurek"
+    name: "The Voidspire",
+    season: "Season 1",
+    bosses: [
+      { name: "Imperator Averzian" },
+      { name: "Vorasius" },
+      { name: "Fallen-King Salhadaar", aliases: ["Fallen-King Shalhadaar"] },
+      { name: "Vaelgor & Ezzorak" },
+      { name: "Lightblinded Vanguard" },
+      { name: "Crown of the Cosmos" }
     ]
   },
   {
-    expansion: "Dragonflight",
-    raid: "Amirdrassil, the Dream's Hope",
-    bossNames: [
-      "Gnarlroot",
-      "Igira the Cruel",
-      "Volcoross",
-      "Council of Dreams",
-      "Larodar, Keeper of the Flame",
-      "Nymue, Weaver of the Cycle",
-      "Smolderon",
-      "Tindral Sageswift, Seer of the Flame",
-      "Fyrakk the Blazing"
+    name: "The Dreamrift",
+    season: "Season 1",
+    bosses: [
+      { name: "Chimaerus, the Undreamt God" }
     ]
   },
   {
-    expansion: "Dragonflight",
-    raid: "Aberrus, the Shadowed Crucible",
-    bossNames: [
-      "Kazzara, the Hellforged",
-      "The Amalgamation Chamber",
-      "The Forgotten Experiments",
-      "Assault of the Zaqali",
-      "Rashok, the Elder",
-      "The Vigilant Steward, Zskarn",
-      "Magmorax",
-      "Echo of Neltharion",
-      "Scalecommander Sarkareth"
+    name: "March on Quel'Danas",
+    season: "Season 1",
+    bosses: [
+      { name: "Belo'ren, Child of Al'ar" },
+      { name: "Midnight Falls", aliases: ["L'ura"] }
     ]
   },
   {
-    expansion: "Dragonflight",
-    raid: "Vault of the Incarnates",
-    bossNames: [
-      "Eranog",
-      "Terros",
-      "The Primal Council",
-      "Sennarth, The Cold Breath",
-      "Dathea, Ascended",
-      "Kurog Grimtotem",
-      "Broodkeeper Diurna",
-      "Raszageth the Storm-Eater"
+    name: "Sporefall",
+    season: "Season 1",
+    bosses: [
+      { name: "Rotmire" }
     ]
   }
 ];
+
+/** Dimensius, the last boss of the last raid before Midnight. Encounter IDs only go up. */
+const LAST_OLDER_ENCOUNTER_ID = 3135;
 
 void bootstrap();
 
@@ -274,14 +230,10 @@ async function bootstrap(): Promise<void> {
   providers = state.providers;
   isWatching = state.isWatching;
   defaultCue = createCue({ id: DEFAULT_CUE_ID, selection: settings.defaultPlaylist.selection });
-  bossCues = settings.playlistRules.map((rule) =>
-    createCue({
-      id: rule.id,
-      encounterId: rule.encounterId,
-      encounterName: rule.encounterName,
-      selection: rule.selection
-    })
+  bossCues = RAIDS.flatMap((raid) =>
+    raid.bosses.map((boss) => createCue({ encounterName: boss.name, listed: true }))
   );
+  settings.playlistRules.forEach(addSavedRule);
   mergeSeenEncounters(settings.seenEncounters);
 
   setTheme(settings.theme);
@@ -346,6 +298,8 @@ async function bootstrap(): Promise<void> {
     if (mergeSeenEncounters(encounters)) {
       renderSetlist();
       updateStage();
+      // Songs picked before the first pull are matched by name. Save the ID so it is exact from now on.
+      scheduleSave();
     }
   });
 
@@ -410,7 +364,7 @@ function updateStage(): void {
       stageCopy.textContent = "Choose your combat log to get started.";
       listenButton.textContent = "Choose combat log";
     } else if (!hasConfiguredPlaylistSelection(defaultCue.selection)) {
-      stageCopy.textContent = "Pick the song for every boss.";
+      stageCopy.textContent = "Pick a default song to play on every pull.";
       listenButton.textContent = "Pick a song";
     } else {
       stageCopy.textContent = "Start before the next pull.";
@@ -431,7 +385,7 @@ function findLiveCue(): Cue | undefined {
   if (!pull) {
     return undefined;
   }
-  const playable = bossCues.filter((cue) => hasConfiguredPlaylistSelection(cue.selection));
+  const playable = [...bossCues, ...olderCues].filter((cue) => hasConfiguredPlaylistSelection(cue.selection));
   return (
     playable.find((cue) => pull.encounterId && cue.encounterId === pull.encounterId) ??
     playable.find((cue) => pull.encounterName && isSameName(cue.encounterName, pull.encounterName))
@@ -514,6 +468,7 @@ function createCue(input: Partial<Cue>): Cue {
     id: input.id ?? createRuleId(),
     encounterId: input.encounterId ?? "",
     encounterName: input.encounterName ?? "",
+    listed: input.listed ?? false,
     seen: input.seen ?? false,
     selection: input.selection ?? createEmptySelection("youtube", false)
   };
@@ -525,14 +480,37 @@ function createEmptySelection(providerId: PlaylistProviderId, shuffleEnabled: bo
     : createManualSelection(providerId, "", shuffleEnabled);
 }
 
+function addSavedRule(rule: PlaylistRule): void {
+  const listed = bossCues.find(
+    (cue) =>
+      cue.listed && !hasConfiguredPlaylistSelection(cue.selection) && isSameBoss(cue, rule.encounterName ?? "")
+  );
+  if (listed) {
+    listed.id = rule.id;
+    listed.encounterId = rule.encounterId ?? "";
+    listed.selection = rule.selection;
+    return;
+  }
+
+  const cue = createCue(rule);
+  (isOlderEncounter(cue.encounterId) ? olderCues : bossCues).push(cue);
+}
+
+function isOlderEncounter(encounterId: string): boolean {
+  return encounterId !== "" && Number(encounterId) <= LAST_OLDER_ENCOUNTER_ID;
+}
+
 /** Adds bosses from the combat log to the setlist. Returns whether anything changed. */
 function mergeSeenEncounters(encounters: EncounterInfo[]): boolean {
   let changed = false;
   for (const encounter of encounters) {
+    if (isOlderEncounter(encounter.encounterId)) {
+      continue;
+    }
     const existing =
       bossCues.find((cue) => cue.encounterId === encounter.encounterId) ??
       bossCues.find(
-        (cue) => !cue.encounterId && encounter.encounterName && isSameName(cue.encounterName, encounter.encounterName)
+        (cue) => !cue.encounterId && encounter.encounterName && isSameBoss(cue, encounter.encounterName)
       );
     if (!existing) {
       bossCues.push(createCue({ ...encounter, seen: true }));
@@ -547,33 +525,51 @@ function mergeSeenEncounters(encounters: EncounterInfo[]): boolean {
   return changed;
 }
 
+function isSameBoss(cue: Cue, name: string): boolean {
+  const boss = RAIDS.flatMap((raid) => raid.bosses).find((item) => item.name === cue.encounterName);
+  return [cue.encounterName, ...(boss?.aliases ?? [])].some((item) => isSameName(item, name));
+}
+
+/** Same rule as the main process: punctuation is ignored and a title may be missing. */
 function isSameName(left: string, right: string): boolean {
-  return left.trim().toLocaleLowerCase() === right.trim().toLocaleLowerCase();
+  const [short, long] = [normalizeBossName(left), normalizeBossName(right)].sort((a, b) => a.length - b.length);
+  return short !== "" && (long === short || long.startsWith(`${short} `));
 }
 
 function renderSetlist(): void {
-  setlist.replaceChildren(createCueRow(defaultCue));
+  const seasons = Array.from(new Set(RAIDS.map((raid) => raid.season))).map((season) => {
+    const column = document.createElement("div");
+    RAIDS.filter((raid) => raid.season === season).forEach((raid) => {
+      const cues = raid.bosses.flatMap((boss) =>
+        bossCues.filter((cue) => cue.listed && cue.encounterName === boss.name)
+      );
+      column.append(createRaidSection(raid.name, season, cues));
+    });
+    return column;
+  });
 
-  if (bossCues.length === 0) {
-    const note = document.createElement("p");
-    note.className = "setlist-note";
-    note.textContent = "Bosses join the setlist the first time you pull them. You can also add one now.";
-    setlist.append(note);
-    return;
+  const otherCues = bossCues.filter((cue) => !cue.listed);
+  if (otherCues.length > 0) {
+    seasons[0].prepend(createRaidSection("Other bosses", "", otherCues));
   }
 
-  for (const group of groupCuesByRaid(bossCues)) {
-    const section = document.createElement("section");
-    section.className = "raid";
-    const heading = document.createElement("h3");
-    const raid = document.createElement("span");
-    raid.textContent = group.raid;
-    const expansion = document.createElement("span");
-    expansion.textContent = group.expansion;
-    heading.append(raid, expansion);
-    section.append(heading, ...group.cues.map(createCueRow));
-    setlist.append(section);
+  const columns = document.createElement("div");
+  columns.className = "seasons";
+  columns.append(...seasons);
+  setlist.replaceChildren(createCueRow(defaultCue), columns);
+}
+
+function createRaidSection(name: string, season: string, cues: Cue[]): HTMLElement {
+  const section = document.createElement("section");
+  section.className = "raid";
+  const heading = document.createElement("h3");
+  for (const text of [name, season]) {
+    const item = document.createElement("span");
+    item.textContent = text;
+    heading.append(item);
   }
+  section.append(heading, ...cues.map(createCueRow));
+  return section;
 }
 
 function openCue(id: string): void {
@@ -608,13 +604,13 @@ function createCueRow(cue: Cue): HTMLElement {
   const updateLine = () => {
     boss.textContent =
       cue === defaultCue
-        ? bossCues.length > 0 ? "Every other boss" : "Every boss"
+        ? "Default song"
         : cue.encounterName || (cue.encounterId ? `Encounter ${cue.encounterId}` : "New boss");
     const isEmpty = !hasConfiguredPlaylistSelection(cue.selection);
     row.dataset.empty = String(isEmpty);
     song.textContent = !isEmpty
       ? `${getSongName(cue.selection)}${cue.selection.shuffleEnabled ? ", shuffled" : ""}`
-      : cue === defaultCue ? "Pick a song" : "Same as every other boss";
+      : cue === defaultCue ? "Pick a song" : "Default";
   };
   updateLine();
 
@@ -642,7 +638,7 @@ function createCueEditor(cue: Cue, onChange: () => void): HTMLElement {
   const editor = document.createElement("div");
   editor.className = "cue-editor";
 
-  if (cue !== defaultCue) {
+  if (cue !== defaultCue && !cue.listed) {
     const names = document.createElement("div");
     names.className = "cue-names";
     const nameInput = createInput("As it appears in game", cue.encounterName);
@@ -705,8 +701,8 @@ function createCueEditor(cue: Cue, onChange: () => void): HTMLElement {
 
   if (cue !== defaultCue) {
     foot.append(
-      createButton(cue.seen ? "Clear song" : "Remove boss", () => {
-        if (cue.seen) {
+      createButton(cue.listed || cue.seen ? "Clear song" : "Remove boss", () => {
+        if (cue.listed || cue.seen) {
           cue.selection = createEmptySelection(cue.selection.providerId, false);
         } else {
           bossCues = bossCues.filter((item) => item !== cue);
@@ -824,43 +820,11 @@ function createButton(text: string, onClick: () => void): HTMLButtonElement {
   return button;
 }
 
-function groupCuesByRaid(cues: Cue[]): RaidGroup[] {
-  const groups = new Map<string, RaidGroup>();
-  for (const cue of cues) {
-    const place = findRaid(cue);
-    const key = `${place.expansion}\n${place.raid}`;
-    const group = groups.get(key) ?? { ...place, cues: [] };
-    group.cues.push(cue);
-    groups.set(key, group);
-  }
-
-  return Array.from(groups.values()).sort(
-    (left, right) => getRaidSortIndex(left.expansion, left.raid) - getRaidSortIndex(right.expansion, right.raid)
-  );
-}
-
-function findRaid(cue: Cue): Pick<RaidGroup, "expansion" | "raid"> {
-  const name = normalizeCatalogName(cue.encounterName);
-  const match = ENCOUNTER_CATALOG.find(
-    (entry) =>
-      Boolean(cue.encounterId && entry.encounterIds?.includes(cue.encounterId)) ||
-      entry.bossNames.some((bossName) => normalizeCatalogName(bossName) === name)
-  );
-  return match
-    ? { expansion: match.expansion, raid: match.raid }
-    : { expansion: CUSTOM_ENCOUNTER_EXPANSION, raid: CUSTOM_ENCOUNTER_RAID };
-}
-
-function getRaidSortIndex(expansion: string, raid: string): number {
-  const index = ENCOUNTER_CATALOG.findIndex((entry) => entry.expansion === expansion && entry.raid === raid);
-  return index === -1 ? ENCOUNTER_CATALOG.length : index;
-}
-
-function normalizeCatalogName(value: string): string {
+function normalizeBossName(value: string): string {
   return value
     .toLocaleLowerCase()
     .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
 }
 
@@ -882,7 +846,7 @@ async function saveSettings(): Promise<void> {
   try {
     const defaultPlaylist = toRuleSettings(defaultCue.selection);
     if (!hasConfiguredPlaylistSelection(defaultPlaylist.selection)) {
-      throw new Error("pick a song for every other boss first.");
+      throw new Error("pick a default song first.");
     }
     await window.wowPullPlaylist.saveSettings({
       defaultPlaylist,
@@ -903,7 +867,7 @@ function setSaveNote(message: string, isProblem: boolean): void {
 }
 
 function getPlaylistRules(): PlaylistRule[] {
-  return bossCues
+  return [...bossCues, ...olderCues]
     .filter((cue) => hasConfiguredPlaylistSelection(cue.selection))
     .map((cue) => {
       if (!cue.encounterId && !cue.encounterName) {
