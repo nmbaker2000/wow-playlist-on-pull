@@ -27,7 +27,8 @@ export interface ReplayOptions {
 }
 
 /**
- * Adds a recorded combat log to `outputPath` a bit at a time, with the timing it was recorded with, the way the game does.
+ * Adds a recorded combat log to `outputPath` a bit at a time, with the timing it was recorded with.
+ * The real game holds many lines back during a fight, so this shows events sooner than a live raid does.
  */
 export async function replayLines(
   lines: Iterable<string> | AsyncIterable<string>,
