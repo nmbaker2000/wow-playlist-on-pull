@@ -117,7 +117,7 @@ export function isSupportedLocalMediaPath(filePath: string): boolean {
   return SUPPORTED_LOCAL_MEDIA_EXTENSIONS.has(path.extname(filePath).toLocaleLowerCase());
 }
 
-async function resolvePlayableFile(filePath: string): Promise<LocalMediaTrack | null> {
+export async function resolvePlayableFile(filePath: string): Promise<LocalMediaTrack | null> {
   const resolvedPath = path.resolve(filePath);
   if (!isSupportedLocalMediaPath(resolvedPath)) {
     return null;
@@ -163,7 +163,7 @@ function dedupePaths(paths: string[]): string[] {
   return normalizedPaths;
 }
 
-function normalizePathKey(filePath: string): string {
+export function normalizePathKey(filePath: string): string {
   const normalized = path.resolve(filePath).normalize();
   return process.platform === "win32" ? normalized.toLocaleLowerCase() : normalized;
 }

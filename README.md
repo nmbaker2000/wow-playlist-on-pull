@@ -47,6 +47,15 @@ Supported playback sources:
 - YouTube account playlists after connecting a YouTube Data API OAuth client in Setup.
 - Local audio files or folders with `.mp3`, `.wav`, `.flac`, `.m4a`, `.aac`, `.ogg`, `.oga`, `.opus`, or `.webm` files.
 
+What happens around a pull:
+
+- The app listens to your own files ahead of time, finds the drop in each song, and starts there. Open a song on the setlist to see its waveform and drag the start somewhere else. A single YouTube video can start at a time you type in.
+- Your own files play at the same loudness, matched to YouTube.
+- On a wipe the record slows to a stop, and on a kill the music fades out. You can change this under **The pull** in **Setup**.
+- Shuffle remembers what it played across wipes and restarts, so the same song does not open two pulls in a row.
+- After a wipe the same boss's song is loaded again right away, so the next pull starts at once.
+- The player opens without taking the keyboard from the game, and can stay hidden.
+
 For YouTube playback without ads, sign in with a YouTube Premium account from the YouTube section in Setup. The app reuses that local browser session for playback.
 
 ## Privacy and Local Data
@@ -75,9 +84,10 @@ npm run typecheck
 npm run test
 npm run build
 npm run dist:win
+npm run smoke:pulls
 ```
 
-`npm run dist:win` writes the Windows installer to `release/`.
+`npm run dist:win` writes the Windows installer to `release/`. `npm run smoke:pulls` runs the real app against a made-up combat log with wipes, kills and quick repulls, and checks what the player does. It takes about three minutes.
 
 Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube and local media. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
 
