@@ -1,0 +1,89 @@
+/* Moments page */
+
+.page-lead {
+  max-width: 60ch;
+  padding: 8px 0 20px;
+  color: var(--muted);
+}
+
+.rehearsal {
+  display: grid;
+  gap: 12px;
+  padding: 32px 0;
+}
+
+.rehearsal h2 {
+  font: 500 24px/1.15 var(--font-title);
+  font-variation-settings: "opsz" 11;
+}
+
+#momentNote {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+#momentNote:empty {
+  display: none;
+}
+
+.cue-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* The arm crosses the record as the boss loses health, and reaches the label at the kill. */
+[data-mood="playing"] .record .arm {
+  transform: rotate(calc(15deg + 13deg * var(--fight, 0)));
+}
+
+/* Bloodlust spins the record up to 45 and flares the light around it. */
+[data-moment="bloodlust"] .label {
+  animation-duration: 1.33s;
+}
+
+.record::before,
+.record::after {
+  transition: opacity 700ms, filter 700ms;
+}
+
+[data-moment="bloodlust"] .record::before,
+[data-moment="bloodlust"] .record::after,
+[data-moment="finalPush"] .record::before,
+[data-moment="finalPush"] .record::after {
+  filter: brightness(1.45) saturate(1.1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-moment="bloodlust"] .record::after {
+    animation: flare 1.33s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes flare {
+  from {
+    opacity: 0.55;
+  }
+}
+
+/* A kill turns the red light to ivory. A wipe lets it go out. */
+[data-moment="kill"] .record::before,
+[data-moment="kill"] .record::after {
+  opacity: 1;
+  filter: saturate(0.12) brightness(2.1);
+}
+
+[data-moment="wipe"] .record::before,
+[data-moment="wipe"] .record::after {
+  opacity: 0.12;
+}
+
+[data-moment="wipe"] .label .paper {
+  fill: #2b2726;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .record::before,
+  .record::after {
+    transition: none;
+  }
+}

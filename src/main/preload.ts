@@ -1,4 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { FightMomentId, FightMoments } from "./fightMoments";
+import type { FightMusicState } from "./fightMusic";
+import type { FightOutcome } from "./fightTracker";
 import type { PlayerStatus } from "./playerLifecycle";
 import type { PullEvent } from "./pullDetector";
 import type { PlaylistProviderAccountActionId, PlaylistProviderId } from "./playlistProviders";
@@ -59,7 +62,22 @@ export interface RendererEncounterInfo {
   groupSize?: number;
 }
 
+const fightMusic = {
+  get: (): Promise<{ moments: FightMoments; state: FightMusicState }> => ipcRenderer.invoke("fight-music:get"),
+  save: (moments: FightMoments): Promise<void> => ipcRenderer.invoke("fight-music:save", moments),
+  preview: (id: FightMomentId): Promise<void> => ipcRenderer.invoke("fight-music:preview", id),
+  rehearse: (outcome: FightOutcome): Promise<void> => ipcRenderer.invoke("fight-music:rehearse", outcome),
+  stopRehearsal: (): Promise<void> => ipcRenderer.invoke("fight-music:stop-rehearsal"),
+  stopSong: (): Promise<void> => ipcRenderer.invoke("fight-music:stop-song"),
+  onState: (callback: (state: FightMusicState) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: FightMusicState) => callback(state);
+    ipcRenderer.on("fight-music:state", listener);
+    return () => ipcRenderer.off("fight-music:state", listener);
+  }
+};
+
 const api = {
+  fightMusic,
   getState: (): Promise<RendererState> => ipcRenderer.invoke("app:get-state"),
   selectLog: (): Promise<string | null> => ipcRenderer.invoke("app:select-log"),
   selectLocalMedia: (
