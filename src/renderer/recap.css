@@ -1,0 +1,167 @@
+/* The night cut into the record on the stage. Only shown while the Recap page is open. */
+
+#recapGrooves {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 500ms;
+}
+
+[data-view="recap"][data-pressed="true"] #recapGrooves {
+  opacity: 1;
+}
+
+/* The stock record has gaps between tracks. The night brings its own. */
+[data-view="recap"][data-pressed="true"] .stage .record {
+  background:
+    var(--sheen),
+    radial-gradient(closest-side, #080707 39.5%, transparent 40% 95.5%, #050505 96.2% 98.6%, #35302f 99.4%, #0c0b0b 100%),
+    repeating-radial-gradient(circle at center, #0b0a0a 0 1.5px, #1c1919 2.5px 3px);
+}
+
+#recapGrooves circle {
+  fill: none;
+  stroke: rgb(243 238 234 / 10%);
+  transition: stroke 150ms;
+}
+
+#recapGrooves circle[data-killed="true"] {
+  stroke: rgb(222 28 58 / 72%);
+}
+
+#recapGrooves circle.lit {
+  stroke: rgb(243 238 234 / 75%);
+}
+
+/* Page */
+
+#recap h2 {
+  font: 500 48px/1.05 var(--font-title);
+  font-variation-settings: "opsz" 18;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.recap-top,
+.recap-empty,
+.recap-all {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 20px 0 28px;
+  border-top: 1px solid var(--line);
+}
+
+.recap-top select {
+  width: auto;
+  max-width: 100%;
+}
+
+.recap-empty p {
+  max-width: 52ch;
+}
+
+.recap-actions {
+  align-items: center;
+}
+
+.recap-song {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+.recap-boss {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  align-items: end;
+  gap: 2px 24px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.recap-boss-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
+  align-self: start;
+}
+
+.recap-boss h3 {
+  font: 500 24px/1.15 var(--font-title);
+  font-variation-settings: "opsz" 11;
+}
+
+.recap-boss[data-killed="false"] h3 {
+  color: var(--muted);
+}
+
+.recap-boss > p {
+  grid-column: 1;
+}
+
+.recap-caption {
+  min-height: 1.5em;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One bar per pull. Height is how long it lasted, on one scale for the whole night. */
+.recap-pulls {
+  display: flex;
+  grid-row: 1 / span 3;
+  grid-column: 2;
+  align-items: end;
+  justify-content: end;
+  height: 72px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recap-pulls li {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  width: 11px;
+  align-items: end;
+  height: 100%;
+  padding-right: 2px;
+}
+
+.recap-bar {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--field-line);
+}
+
+.recap-pulls li[data-killed="true"] .recap-bar {
+  background: var(--accent);
+}
+
+.recap-pulls li:hover .recap-bar {
+  background: var(--text);
+}
+
+.recap-all {
+  margin-top: 28px;
+}
+
+#recap .recap-all h2 {
+  font-size: 27px;
+}
+
+.recap-all label {
+  width: min(100%, 320px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #recapGrooves,
+  #recapGrooves circle {
+    transition: none;
+  }
+}
