@@ -215,6 +215,9 @@ async function main() {
   // A hidden window does not run transitions, so skip to their end state.
   await window.webContents.insertCSS("*, *::before, *::after { transition: none !important; }");
   await waitForRender(window);
+  // The first capture makes a hidden window paint. The second one has the final state.
+  await window.webContents.capturePage();
+  await waitForRender(window);
   await capture(window, "dashboard.png");
 
   await click(window, ".raid .cue-line");
