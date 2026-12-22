@@ -1,0 +1,82 @@
+/* Shared by the main window and the local player: fonts, palette and the raid boss. */
+
+@font-face {
+  font-family: "Sofia Sans";
+  font-weight: 100 1000;
+  src: url("./fonts/sofia-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  font-weight: 100 1000;
+  src: url("./fonts/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2");
+}
+
+:root {
+  --font-body: "Sofia Sans", "Segoe UI", system-ui, sans-serif;
+  --font-poster: "Sofia Sans Extra Condensed", "Arial Narrow", Impact, sans-serif;
+  --night: #1d0b22;
+  --plum: #4a1f52;
+  --tomato: #ff5238;
+  --yellow: #ffce3a;
+  --paper: #ffeef0;
+}
+
+.boss {
+  display: block;
+  overflow: visible;
+}
+
+.boss .skin { fill: #2bb3a3; }
+.boss .skin-shade { fill: #1b8279; }
+.boss .horn { fill: #ffe6c4; }
+.boss .horn-shade { fill: #e0b58c; }
+.boss .cup { fill: #ff9db5; }
+.boss .cup-shade { fill: #dc6f8d; }
+.boss .dark { fill: var(--night); }
+.boss .white { fill: #ffffff; }
+.boss .tongue { fill: #e8435f; }
+.boss .line {
+  fill: none;
+  stroke: var(--night);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.boss .band {
+  fill: none;
+  stroke: var(--night);
+  stroke-width: 15;
+}
+
+.boss .awake,
+.boss .roar,
+[data-mood="awake"] .boss .asleep,
+[data-mood="roar"] .boss .asleep,
+[data-mood="roar"] .boss .quiet {
+  display: none;
+}
+
+[data-mood="awake"] .boss .awake,
+[data-mood="roar"] .boss .awake,
+[data-mood="roar"] .boss .roar {
+  display: inline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .boss .head {
+    animation: breathe 3.2s ease-in-out infinite alternate;
+  }
+
+  [data-mood="roar"] .boss .head {
+    animation: headbang 260ms ease-in-out infinite alternate;
+  }
+}
+
+@keyframes breathe {
+  to { transform: translateY(5px); }
+}
+
+@keyframes headbang {
+  to { transform: translateY(16px); }
+}

@@ -65,11 +65,31 @@ const state = {
         encounterId: "3014",
         encounterName: "Rik Reverb",
         isDefault: false
+      },
+      {
+        id: "rule-3",
+        label: "The One-Armed Bandit",
+        providerId: "youtube",
+        playlistUrlOrId: "PL-Casino",
+        selection: {
+          providerId: "youtube",
+          playlistId: "PL-Casino",
+          playlistTitle: "Casino Heist Jazz",
+          playlistUrlOrId: "PL-Casino",
+          source: "account",
+          shuffleEnabled: false
+        },
+        encounterId: "3015",
+        encounterName: "The One-Armed Bandit",
+        isDefault: false
       }
     ],
     seenEncounters: [
       { encounterId: "3133", encounterName: "Dimensius, the All-Devouring", difficultyId: 16, groupSize: 20 },
-      { encounterId: "3014", encounterName: "Rik Reverb", difficultyId: 15, groupSize: 20 }
+      { encounterId: "3129", encounterName: "Plexus Sentinel", difficultyId: 16, groupSize: 20 },
+      { encounterId: "3135", encounterName: "Nexus-King Salhadaar", difficultyId: 16, groupSize: 20 },
+      { encounterId: "3014", encounterName: "Rik Reverb", difficultyId: 15, groupSize: 20 },
+      { encounterId: "3015", encounterName: "The One-Armed Bandit", difficultyId: 15, groupSize: 20 }
     ],
     preloadEnabled: true,
     playbackVolume: 0.72
@@ -175,23 +195,16 @@ async function click(window, selector) {
   await waitForRender(window);
 }
 
-async function showSettingsSection(window, section) {
-  await window.webContents.executeJavaScript(`
-    document.querySelector('[data-settings-section="${section}"]')?.click();
-  `);
-  await waitForRender(window);
-}
-
 async function main() {
   await fs.access(rendererHtml);
   await fs.mkdir(outputDir, { recursive: true });
   await fs.writeFile(preloadPath, mockPreload, "utf8");
 
   const window = new BrowserWindow({
-    width: 1440,
-    height: 1000,
+    width: 1180,
+    height: 780,
     show: false,
-    backgroundColor: "#12142e",
+    backgroundColor: "#1d0b22",
     webPreferences: {
       contextIsolation: true,
       preload: preloadPath
@@ -202,12 +215,11 @@ async function main() {
   await waitForRender(window);
   await capture(window, "dashboard.png");
 
-  await click(window, "#openSettings");
-  await showSettingsSection(window, "playlistProviders");
-  await capture(window, "playlist-providers.png");
-
-  await showSettingsSection(window, "encounterPlaylists");
+  await click(window, ".raid .cue-line");
   await capture(window, "boss-cues.png");
+
+  await click(window, '[data-view="setup"]');
+  await capture(window, "playlist-providers.png");
 
   window.destroy();
   await fs.rm(preloadPath, { force: true });

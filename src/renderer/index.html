@@ -5,264 +5,140 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WoW Pull Playlist</title>
-    <link rel="stylesheet" href="./fonts.css" />
+    <link rel="stylesheet" href="./theme.css" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body>
-    <main>
-      <section class="banner">
-        <header class="header">
-          <h1>Pull Playlist</h1>
-          <div class="header-actions">
-            <div class="status" role="status">
-              <span class="status-dot"></span>
-              <span id="statusText">Idle</span>
-            </div>
-            <button id="openSettings" type="button" class="icon-button" aria-label="Open settings" title="Settings">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>
-            </button>
-          </div>
-        </header>
-
-        <div class="readiness">
-          <svg class="waveform" viewBox="0 0 1660 260" aria-hidden="true">
-            <path class="pull-line" d="M92 34V226" />
-            <text x="92" y="24" text-anchor="middle">Pull</text>
-            <g class="bars">
-              <path d="M8 128V132M50 126V133M108 75V174M150 51V193M192 81V169M234 76V173M276 95V158M318 109V147M360 102V152M402 74V175M444 60V186M486 61V185M528 48V196M570 69V179M612 83V168M654 76V173M696 92V160M738 107V148M780 104V151M822 83V168M864 65V182M906 54V191M948 30V210M990 63V184M1032 83V168M1074 80V170M1116 92V160M1158 108V148M1200 99V155M1242 94V159M1284 73V176M1326 52V192M1368 20V218M1410 52V192M1452 83V168M1494 88V164M1536 95V158M1578 108V148M1620 94V159" />
-              <path d="M22 126V133M64 128V132M122 50V194M164 33V208M206 71V177M248 99V155M290 103V152M332 99V155M374 100V154M416 73V176M458 64V183M500 67V180M542 52V192M584 33V208M626 68V180M668 97V156M710 108V148M752 103V152M794 102V152M836 67V180M878 49V195M920 68V180M962 61V185M1004 41V201M1046 69V179M1088 94V159M1130 102V152M1172 108V148M1214 102V152M1256 66V181M1298 41V201M1340 64V183M1382 67V180M1424 57V188M1466 74V175M1508 92V160M1550 97V156M1592 106V149M1634 101V153" />
-              <path d="M36 128V132M78 126V133M136 63V184M178 78V172M220 77V172M262 94V159M304 104V151M346 97V156M388 94V159M430 87V164M472 46V197M514 24V215M556 63V184M598 66V181M640 91V161M682 98V156M724 104V151M766 94V159M808 88V164M850 86V165M892 59V187M934 32V208M976 67V180M1018 55V190M1060 82V168M1102 102V152M1144 105V150M1186 93V160M1228 85V166M1270 81V169M1312 74V175M1354 48V196M1396 71V177M1438 48V196M1480 72V176M1522 102V152M1564 107V148M1606 96V157" />
-            </g>
-          </svg>
-          <h2 id="readinessTitle">Stand by for the pull</h2>
-          <p id="readinessCopy">Select a combat log and cue a playlist, then arm the watcher before the next boss.</p>
-          <div class="actions">
-            <button id="start" type="button" class="primary">Arm Pull Watch</button>
-            <button id="stop" type="button">Stand down</button>
-            <button id="testPlaylist" type="button">Fire test cue</button>
-          </div>
+  <body data-mood="asleep">
+    <aside class="stage">
+      <div class="billing">
+        <h1>Pull Playlist</h1>
+        <h2 id="stageTitle">Asleep</h2>
+        <p id="stageCopy"></p>
+      </div>
+      <svg class="boss" viewBox="0 0 320 250" aria-hidden="true">
+        <path class="skin-shade" d="M28 250c4-52 48-78 132-78s128 26 132 78z" />
+        <g class="head">
+          <path class="horn" d="M84 92C46 84 22 52 30 6c14 30 38 40 76 44z" />
+          <path class="horn-shade" d="M84 92C60 87 42 72 34 50c18 16 38 20 60 20z" />
+          <path class="horn" d="M236 92c38-8 62-40 54-86-14 30-38 40-76 44z" />
+          <path class="horn-shade" d="M236 92c24-5 42-20 50-42-18 16-38 20-60 20z" />
+          <path class="skin" d="M160 34c58 0 92 36 92 92 0 64-38 98-92 98s-92-34-92-98c0-56 34-92 92-92z" />
+          <path class="skin-shade" d="M230 60c14 16 22 38 22 66 0 64-38 98-92 98-22 0-41-6-56-16 82 4 136-58 126-148z" />
+          <path class="band" d="M62 128C60 58 100 22 160 22s100 36 98 106" />
+          <rect class="cup" x="40" y="96" width="38" height="68" rx="16" />
+          <rect class="cup" x="242" y="96" width="38" height="68" rx="16" />
+          <path class="cup-shade" d="M40 134h38v14a16 16 0 0 1-16 16h-6a16 16 0 0 1-16-16zM242 134h38v14a16 16 0 0 1-16 16h-6a16 16 0 0 1-16-16z" />
+          <g class="asleep">
+            <path class="line" d="M98 116q18 14 36 0M186 116q18 14 36 0" />
+          </g>
+          <g class="awake">
+            <circle class="white" cx="118" cy="110" r="21" />
+            <circle class="white" cx="202" cy="110" r="21" />
+            <circle class="dark" cx="123" cy="113" r="9" />
+            <circle class="dark" cx="197" cy="113" r="9" />
+            <path class="line" d="M92 84l42 13M228 84l-42 13" />
+          </g>
+          <path class="dark" d="M148 134h8l-2 9zM164 134h8l-6 9z" />
+          <g class="quiet">
+            <path class="line" d="M118 172q42 14 84 0" />
+            <path class="white" d="M126 177l7-23 10 25zM194 177l-7-23-10 25z" />
+          </g>
+          <g class="roar">
+            <path class="dark" d="M106 154q54-14 108 0 4 58-54 60-58-2-54-60z" />
+            <path class="tongue" d="M124 200q36-28 72 0-14 14-36 14t-36-14z" />
+            <path class="white" d="M116 152l10 22 9-25zM204 152l-10 22-9-25zM146 148l6 13 7-13zM174 148l-6 13-7-13z" />
+          </g>
+        </g>
+        <path class="skin" d="M34 250c-4-26 6-38 24-38 20 0 32 12 32 38zM230 250c0-26 12-38 32-38 18 0 28 12 24 38z" />
+        <path class="line" d="M50 249v-12M68 249v-12M252 249v-12M270 249v-12" />
+      </svg>
+      <div class="booth">
+        <div class="buttons">
+          <button id="listen" type="button">Start listening</button>
+          <button id="testPlaylist" type="button">Test song</button>
         </div>
+        <label class="volume">
+          Volume
+          <input id="playbackVolume" type="range" min="0" max="100" step="1" />
+          <output id="playbackVolumeValue" for="playbackVolume">100%</output>
+        </label>
+        <p id="statusText" role="status"></p>
+      </div>
+    </aside>
 
-        <dl class="cue-summary">
-          <div>
-            <dt>Default cue</dt>
-            <dd id="defaultPlaylistSummary">Not configured</dd>
-          </div>
-          <div>
-            <dt>Boss cues</dt>
-            <dd id="encounterPlaylistSummary">0 configured</dd>
-          </div>
-          <div>
-            <dt>Plays from</dt>
-            <dd id="providerSummary">Not configured</dd>
-          </div>
-          <div>
-            <dt>Preload</dt>
-            <dd id="preloadSummary">Enabled</dd>
-          </div>
-        </dl>
-      </section>
+    <main class="page">
+      <nav class="page-nav" aria-label="Pages">
+        <button type="button" data-view="setlist" aria-current="page">Setlist</button>
+        <button type="button" data-view="setup">Setup</button>
+        <p id="saveNote" role="status"></p>
+        <button id="addEncounter" type="button">Add a boss</button>
+      </nav>
 
-      <div class="dashboard">
-        <section>
-          <h2>Pull Timeline</h2>
-          <ul id="eventList"></ul>
-        </section>
+      <div id="setlist" data-page="setlist"></div>
 
-        <section class="controls" aria-label="Watcher controls">
-          <label>
-            <span class="label-row">Combat log <small id="logReadiness">Not armed</small></span>
-            <div class="input-row">
-              <input id="logPath" type="text" placeholder="Select WoWCombatLog.txt" readonly />
+      <div data-page="setup" hidden>
+        <section class="setup-group">
+          <h2>Combat log</h2>
+          <div>
+            <p class="muted">Type /combatlog in game, then choose the newest WoWCombatLog file.</p>
+            <div class="pair">
+              <input id="logPath" type="text" aria-label="Combat log file" placeholder="No file chosen" readonly />
               <button id="selectLog" type="button">Browse</button>
             </div>
-          </label>
-
-          <div class="log-discovery">
-            <button id="discoverLogs" type="button">Scan for logs</button>
-            <ul id="discoveredLogs"></ul>
-          </div>
-
-          <label>
-            <span class="label-row">Playback volume <output id="playbackVolumeValue" for="playbackVolume">100%</output></span>
-            <input id="playbackVolume" type="range" min="0" max="100" step="1" />
-          </label>
-
-          <label class="toggle-row">
-            <input id="preloadEnabled" type="checkbox" checked />
-            <span>Prime playlist before pull</span>
-          </label>
-        </section>
-      </div>
-
-      <div id="settingsModal" class="modal-backdrop" hidden>
-        <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-          <h2 id="settingsTitle" class="sr-only">Settings</h2>
-          <button id="closeSettings" type="button" class="icon-button settings-close" aria-label="Close settings" title="Close">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
-          </button>
-
-          <div class="settings-layout">
-            <nav class="settings-menu" aria-label="Settings sections">
-              <div class="settings-app-header">
-                <p>Pull Playlist</p>
-                <div class="settings-status">
-                  <span class="status-dot"></span>
-                  <span id="settingsStatusText">Idle</span>
-                </div>
-              </div>
-
-              <span class="settings-menu-label">Setup</span>
-              <button type="button" class="active" data-settings-section="general">General</button>
-              <button type="button" data-settings-section="playlistProviders">Playlist Providers</button>
-
-              <span class="settings-menu-label">Playlists</span>
-              <button type="button" data-settings-section="defaultPlaylist">Default Playlist</button>
-              <button type="button" data-settings-section="encounterPlaylists">Boss Cues</button>
-            </nav>
-
-            <div class="settings-main">
-              <div class="settings-content">
-                <section class="settings-section active" data-settings-panel="general">
-                  <div class="settings-page-heading">
-                    <h2>General</h2>
-                  </div>
-
-                  <label>
-                    <span>Combat log</span>
-                    <div class="input-row">
-                      <input id="settingsLogPath" type="text" placeholder="Select WoWCombatLog.txt" readonly />
-                      <button id="settingsSelectLog" type="button">Browse</button>
-                    </div>
-                  </label>
-
-                  <label class="toggle-row">
-                    <input id="settingsPreloadEnabled" type="checkbox" checked />
-                    <span>Preload playlist when watching starts</span>
-                  </label>
-
-                  <fieldset class="segmented-field">
-                    <legend>Theme</legend>
-                    <div class="theme-toggle" role="radiogroup" aria-label="Theme">
-                      <label>
-                        <input type="radio" name="theme" value="dark" />
-                        <span>Dark</span>
-                      </label>
-                      <label>
-                        <input type="radio" name="theme" value="light" />
-                        <span>Light</span>
-                      </label>
-                    </div>
-                  </fieldset>
-                </section>
-
-                <section class="settings-section" data-settings-panel="playlistProviders">
-                  <div class="settings-page-heading">
-                    <h2>Playlist Providers</h2>
-                  </div>
-
-                  <div class="provider-settings-layout">
-                    <nav class="provider-menu" aria-label="Playlist provider settings">
-                      <button type="button" class="active" data-provider-section="youtube">YouTube</button>
-                      <button type="button" data-provider-section="local">Local Media</button>
-                    </nav>
-
-                    <section class="provider-settings-panel active" data-provider-panel="youtube">
-                      <div class="section-heading">
-                        <h3>YouTube</h3>
-                      </div>
-                      <div class="provider-accounts" data-provider-accounts="youtube"></div>
-                      <div class="section-heading provider-oauth-heading">
-                        <h3>Playlist Library OAuth</h3>
-                        <button id="oauthHelpToggle" type="button" class="icon-help" aria-expanded="false" aria-controls="oauthHelp">?</button>
-                      </div>
-                      <div id="oauthHelp" class="help-panel" hidden>
-                        <p>Create a Google Cloud project, enable YouTube Data API v3, configure an External OAuth consent screen, add yourself as a test user, then create a Desktop app OAuth client.</p>
-                        <p>The Client ID and Client Secret let the app ask Google for permission to list your YouTube playlists. Only use them if you want to choose playlists from your YouTube account; manual YouTube URLs and YouTube Premium playback sign-in do not require them.</p>
-                        <p>Copy that Desktop app Client ID and Client Secret here. Google treats Desktop app secrets as non-confidential, but this app still stores them encrypted when secure storage is available.</p>
-                      </div>
-                      <label>
-                        <span>YouTube OAuth Client ID</span>
-                        <div class="input-row oauth-client-row">
-                          <input id="youtubeOAuthClientId" type="password" placeholder="000000000000-...apps.googleusercontent.com" autocomplete="off" />
-                          <button id="toggleOAuthClientId" type="button">Show</button>
-                        </div>
-                      </label>
-                      <label>
-                        <span>YouTube OAuth Client Secret</span>
-                        <div class="input-row oauth-client-row">
-                          <input id="youtubeOAuthClientSecret" type="password" placeholder="GOCSPX-..." autocomplete="off" />
-                          <button id="toggleOAuthClientSecret" type="button">Show</button>
-                        </div>
-                      </label>
-                    </section>
-
-                    <section class="provider-settings-panel" data-provider-panel="local">
-                      <div class="section-heading">
-                        <h3>Local Media</h3>
-                      </div>
-                      <div class="help-panel">
-                        <p>Choose audio files or music folders from this computer. Playback uses Electron local file playback, and folder sources are scanned recursively when a playlist starts.</p>
-                      </div>
-                    </section>
-                  </div>
-                </section>
-
-                <section class="settings-section" data-settings-panel="defaultPlaylist">
-                  <div class="settings-page-heading">
-                    <h2>Default Playlist</h2>
-                  </div>
-                  <div class="settings-grid">
-                    <label>
-                      <span>Platform</span>
-                      <select id="defaultProvider"></select>
-                    </label>
-
-                    <label>
-                      <span>Account playlist</span>
-                      <select id="defaultPlaylistPicker"></select>
-                    </label>
-
-                    <label>
-                      <span>Manual URL or ID</span>
-                      <input id="defaultPlaylist" type="text" placeholder="https://www.youtube.com/playlist?list=..." />
-                    </label>
-
-                    <div id="defaultLocalMedia" class="local-media-controls" hidden>
-                      <span>Local sources</span>
-                      <strong data-local-summary>None selected</strong>
-                      <div>
-                        <button type="button" data-local-action="files">Add files</button>
-                        <button type="button" data-local-action="folder">Add folder</button>
-                        <button type="button" data-local-action="clear">Clear</button>
-                      </div>
-                    </div>
-
-                    <label class="toggle-row setting-toggle">
-                      <input id="defaultShuffle" type="checkbox" />
-                      <span>Shuffle</span>
-                    </label>
-                  </div>
-                </section>
-
-                <section class="settings-section" data-settings-panel="encounterPlaylists">
-                  <div class="settings-page-heading section-heading">
-                    <h2>Boss Cues</h2>
-                    <button id="addEncounter" type="button">Add boss cue</button>
-                  </div>
-                  <div class="encounter-settings-layout">
-                    <nav id="encounterExpansionMenu" class="provider-menu encounter-expansion-menu" aria-label="Encounter expansions"></nav>
-                    <div id="encounterRows" class="encounter-raid-panels"></div>
-                  </div>
-                </section>
-              </div>
-
-              <div class="settings-actions">
-                <button id="cancelSettings" type="button">Cancel</button>
-                <button id="saveSettings" type="button" class="primary">Save settings</button>
-              </div>
+            <div>
+              <button id="discoverLogs" type="button">Find it for me</button>
+              <ul id="discoveredLogs"></ul>
             </div>
           </div>
+        </section>
+
+        <section class="setup-group">
+          <h2>YouTube</h2>
+          <div>
+            <div data-provider-accounts="youtube"></div>
+            <details id="oauthHelp">
+              <summary>Pick from my own YouTube playlists</summary>
+              <p>The Client ID and Client Secret let the app ask Google for permission to list your YouTube playlists. Only use them if you want to choose playlists from your YouTube account; manual YouTube URLs and YouTube Premium playback sign-in do not require them.</p>
+              <p>Create a Google Cloud project, enable YouTube Data API v3, configure an External OAuth consent screen, add yourself as a test user, then create a Desktop app OAuth client. Copy its Client ID and Client Secret here, then choose Connect playlists above.</p>
+              <p>Google treats Desktop app secrets as non-confidential, but this app still stores them encrypted when secure storage is available.</p>
+              <label>
+                YouTube OAuth Client ID
+                <div class="pair">
+                  <input id="youtubeOAuthClientId" type="password" placeholder="000000000000-...apps.googleusercontent.com" autocomplete="off" />
+                  <button id="toggleOAuthClientId" type="button">Show</button>
+                </div>
+              </label>
+              <label>
+                YouTube OAuth Client Secret
+                <div class="pair">
+                  <input id="youtubeOAuthClientSecret" type="password" placeholder="GOCSPX-..." autocomplete="off" />
+                  <button id="toggleOAuthClientSecret" type="button">Show</button>
+                </div>
+              </label>
+            </details>
+          </div>
+        </section>
+
+        <section class="setup-group">
+          <h2>App</h2>
+          <div>
+            <label class="check">
+              <input id="preloadEnabled" type="checkbox" checked />
+              Load the song before the pull so it starts instantly
+            </label>
+            <fieldset>
+              <legend>Theme</legend>
+              <div class="choice">
+                <label><input type="radio" name="theme" value="dark" />Dark</label>
+                <label><input type="radio" name="theme" value="light" />Light</label>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+
+        <section class="setup-group">
+          <h2>Activity</h2>
+          <ul id="eventList"></ul>
         </section>
       </div>
     </main>

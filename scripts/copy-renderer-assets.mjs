@@ -9,7 +9,7 @@ const assets = [
   ["src/renderer/index.html", "dist/renderer/index.html"],
   ["src/renderer/localPlayer.html", "dist/renderer/localPlayer.html"],
   ["src/renderer/styles.css", "dist/renderer/styles.css"],
-  ["src/renderer/fonts.css", "dist/renderer/fonts.css"]
+  ["src/renderer/theme.css", "dist/renderer/theme.css"]
 ];
 
 await mkdir(join(projectRoot, "dist", "renderer"), { recursive: true });

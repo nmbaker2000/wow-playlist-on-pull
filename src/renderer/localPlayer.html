@@ -5,13 +5,10 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' file:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Local Media Player</title>
-    <link rel="stylesheet" href="./fonts.css" />
+    <link rel="stylesheet" href="./theme.css" />
     <style>
       :root {
         color-scheme: dark;
-        --navy-deep: #1b2065;
-        --gold: #ffc90e;
-        --muted: #c3c7f2;
       }
 
       * {
@@ -20,153 +17,118 @@
       }
 
       body {
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
         margin: 0;
-        min-height: 100vh;
-        display: grid;
-        background: #242a7c;
-        color: #ffffff;
-        font: 16px/1.5 "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+        overflow: hidden;
+        background: var(--plum);
+        color: var(--paper);
+        font: 17px/1.45 var(--font-body);
       }
 
-      main {
-        display: grid;
-        grid-template-rows: auto minmax(120px, 1fr) auto auto;
-      }
-
-      header,
-      .controls,
-      .meta {
-        padding-right: 5vw;
-        padding-left: 5vw;
+      body[data-mood="roar"] {
+        background: var(--yellow);
+        color: var(--night);
       }
 
       header {
-        display: grid;
-        gap: 6px;
-        padding-top: 32px;
+        padding: 26px 5vw 0;
       }
 
       h1 {
-        margin: 0;
+        display: -webkit-box;
+        margin: 6px 0 8px;
         overflow: hidden;
-        font: 600 clamp(40px, 7vw, 76px) / 1.05 "Grenze", "Palatino Linotype", Georgia, serif;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        font: 900 clamp(56px, 11vw, 128px) / 0.86 var(--font-poster);
+        overflow-wrap: anywhere;
+        text-transform: uppercase;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
       }
 
       p {
         margin: 0;
-        color: var(--muted);
         overflow-wrap: anywhere;
       }
 
-      .waveform {
-        align-self: center;
+      .boss {
+        align-self: end;
         width: 100%;
-        height: min(42vh, 32vw);
-        color: var(--gold);
+        height: min(100%, 420px);
       }
 
-      .waveform path {
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 7;
-        stroke-linecap: round;
-        transform: scaleY(0.3);
-        transform-origin: 0 130px;
-        transition: transform 400ms ease-out;
-      }
-
-      [data-playing="true"] .waveform path {
-        transform: scaleY(1);
-      }
-
-      @media (prefers-reduced-motion: no-preference) {
-        [data-playing="true"] .waveform path {
-          animation: beat 620ms ease-in-out infinite alternate;
-        }
-
-        [data-playing="true"] .waveform path:nth-child(2) {
-          animation-duration: 470ms;
-        }
-
-        [data-playing="true"] .waveform path:nth-child(3) {
-          animation-duration: 760ms;
-        }
-      }
-
-      @keyframes beat {
-        from {
-          transform: scaleY(1);
-        }
-
-        to {
-          transform: scaleY(0.45);
-        }
+      footer {
+        position: relative;
+        display: grid;
+        gap: 14px;
+        padding: 20px 5vw;
+        background: var(--night);
+        color: var(--paper);
       }
 
       audio {
-        display: block;
         width: 100%;
-        margin-bottom: 24px;
       }
 
-      .meta {
-        display: grid;
-        grid-template-columns: 2fr 1fr 1fr;
-        gap: 24px;
-        margin: 0;
-        padding-top: 14px;
-        padding-bottom: 16px;
-        background: var(--navy-deep);
-      }
-
-      dt {
-        color: var(--muted);
-        font-size: 14px;
-      }
-
-      dd {
-        margin: 0;
-        overflow: hidden;
-        font-weight: 700;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+      footer p {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 28px;
       }
     </style>
   </head>
-  <body>
-    <main>
-      <header>
-        <p id="counter">Local Media</p>
-        <h1 id="title">Ready</h1>
-        <p id="path"></p>
-      </header>
-      <svg class="waveform" viewBox="0 0 780 260" preserveAspectRatio="none" aria-hidden="true">
-        <g>
-          <path d="M5 75V174M47 51V193M89 81V169M131 76V173M173 95V158M215 109V147M257 102V152M299 74V175M341 60V186M383 61V185M425 48V196M467 69V179M509 83V168M551 76V173M593 92V160M635 107V148M677 104V151M719 83V168M761 65V182" />
-          <path d="M19 50V194M61 33V208M103 71V177M145 99V155M187 103V152M229 99V155M271 100V154M313 73V176M355 64V183M397 67V180M439 52V192M481 33V208M523 68V180M565 97V156M607 108V148M649 103V152M691 102V152M733 67V180M775 49V195" />
-          <path d="M33 63V184M75 78V172M117 77V172M159 94V159M201 104V151M243 97V156M285 94V159M327 87V164M369 46V197M411 24V215M453 63V184M495 66V181M537 91V161M579 98V156M621 104V151M663 94V159M705 88V164M747 86V165" />
+  <body data-mood="awake">
+    <header>
+      <p id="counter">Local Media</p>
+      <h1 id="title">Ready</h1>
+      <p id="path"></p>
+    </header>
+    <svg class="boss" viewBox="0 0 320 250" aria-hidden="true">
+      <path class="skin-shade" d="M28 250c4-52 48-78 132-78s128 26 132 78z" />
+      <g class="head">
+        <path class="horn" d="M84 92C46 84 22 52 30 6c14 30 38 40 76 44z" />
+        <path class="horn-shade" d="M84 92C60 87 42 72 34 50c18 16 38 20 60 20z" />
+        <path class="horn" d="M236 92c38-8 62-40 54-86-14 30-38 40-76 44z" />
+        <path class="horn-shade" d="M236 92c24-5 42-20 50-42-18 16-38 20-60 20z" />
+        <path class="skin" d="M160 34c58 0 92 36 92 92 0 64-38 98-92 98s-92-34-92-98c0-56 34-92 92-92z" />
+        <path class="skin-shade" d="M230 60c14 16 22 38 22 66 0 64-38 98-92 98-22 0-41-6-56-16 82 4 136-58 126-148z" />
+        <path class="band" d="M62 128C60 58 100 22 160 22s100 36 98 106" />
+        <rect class="cup" x="40" y="96" width="38" height="68" rx="16" />
+        <rect class="cup" x="242" y="96" width="38" height="68" rx="16" />
+        <path class="cup-shade" d="M40 134h38v14a16 16 0 0 1-16 16h-6a16 16 0 0 1-16-16zM242 134h38v14a16 16 0 0 1-16 16h-6a16 16 0 0 1-16-16z" />
+        <g class="asleep">
+          <path class="line" d="M98 116q18 14 36 0M186 116q18 14 36 0" />
         </g>
-      </svg>
-      <div class="controls">
-        <audio id="audio" controls></audio>
-      </div>
-      <dl class="meta">
-        <div>
-          <dt>Folder</dt>
-          <dd id="source">Local files</dd>
-        </div>
-        <div>
-          <dt>Queue</dt>
-          <dd id="queueState">0 tracks</dd>
-        </div>
-        <div>
-          <dt>Shuffle</dt>
-          <dd id="shuffleState">Off</dd>
-        </div>
-      </dl>
-    </main>
+        <g class="awake">
+          <circle class="white" cx="118" cy="110" r="21" />
+          <circle class="white" cx="202" cy="110" r="21" />
+          <circle class="dark" cx="123" cy="113" r="9" />
+          <circle class="dark" cx="197" cy="113" r="9" />
+          <path class="line" d="M92 84l42 13M228 84l-42 13" />
+        </g>
+        <path class="dark" d="M148 134h8l-2 9zM164 134h8l-6 9z" />
+        <g class="quiet">
+          <path class="line" d="M118 172q42 14 84 0" />
+          <path class="white" d="M126 177l7-23 10 25zM194 177l-7-23-10 25z" />
+        </g>
+        <g class="roar">
+          <path class="dark" d="M106 154q54-14 108 0 4 58-54 60-58-2-54-60z" />
+          <path class="tongue" d="M124 200q36-28 72 0-14 14-36 14t-36-14z" />
+          <path class="white" d="M116 152l10 22 9-25zM204 152l-10 22-9-25zM146 148l6 13 7-13zM174 148l-6 13-7-13z" />
+        </g>
+      </g>
+      <path class="skin" d="M34 250c-4-26 6-38 24-38 20 0 32 12 32 38zM230 250c0-26 12-38 32-38 18 0 28 12 24 38z" />
+      <path class="line" d="M50 249v-12M68 249v-12M252 249v-12M270 249v-12" />
+    </svg>
+    <footer>
+      <audio id="audio" controls></audio>
+      <p>
+        <span>Folder: <strong id="source">Local files</strong></span>
+        <span>Queue: <strong id="queueState">0 tracks</strong></span>
+        <span>Shuffle: <strong id="shuffleState">Off</strong></span>
+      </p>
+    </footer>
     <script src="./localPlayer.js"></script>
   </body>
 </html>

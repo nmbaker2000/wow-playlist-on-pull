@@ -6,7 +6,7 @@ It watches your active combat log, detects raid pull starts, and opens a small p
 
 This project is early but usable. Expect rough edges, especially around unsigned Windows builds and YouTube playback behavior.
 
-![WoW Pull Playlist dashboard](docs/images/dashboard.png)
+![WoW Pull Playlist setlist](docs/images/dashboard.png)
 
 For a screenshot-backed setup walkthrough, see [docs/instructions.md](docs/instructions.md).
 
@@ -36,18 +36,18 @@ In World of Warcraft, enable combat logging:
 
 Then open WoW Pull Playlist and:
 
-1. Select the active combat log file. It is usually under `World of Warcraft\_retail_\Logs\WoWCombatLog.txt`.
-2. Pick a playlist provider.
-3. Add a default cue, and optionally add boss-specific cues as encounters are detected.
-4. Arm the watcher before the pull.
+1. In **Setup**, select the active combat log file. It is usually under `World of Warcraft\_retail_\Logs\WoWCombatLog.txt`.
+2. In **Setlist**, pick the song for every boss.
+3. Optionally give a boss its own song. Bosses appear on the setlist as you pull them.
+4. Click **Start listening** before the pull.
 
 Supported playback sources:
 
 - YouTube playlist URLs, playlist IDs, and video URLs.
-- YouTube account playlists after connecting a YouTube Data API OAuth client in Settings.
+- YouTube account playlists after connecting a YouTube Data API OAuth client in Setup.
 - Local audio files or folders with `.mp3`, `.wav`, `.flac`, `.m4a`, `.aac`, `.ogg`, `.oga`, `.opus`, or `.webm` files.
 
-For YouTube playback without ads, sign in with a YouTube Premium account from the YouTube account section in the app. The app reuses that local browser session for playback.
+For YouTube playback without ads, sign in with a YouTube Premium account from the YouTube section in Setup. The app reuses that local browser session for playback.
 
 ## Privacy and Local Data
 
