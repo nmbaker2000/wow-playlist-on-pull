@@ -3,7 +3,7 @@ type DesktopAppId = "spotify" | "apple-music" | "last-used";
 type PlaylistProviderAccountActionId = "youtube-login";
 type PlaylistSelectionSource = "manual" | "account" | "local";
 type AppTheme = "dark" | "light";
-type View = "setlist" | "setup";
+type View = "setlist" | "moments" | "setup";
 
 interface PlaylistRule {
   id: string;
@@ -113,6 +113,16 @@ interface Cue {
   /** Seen in the combat log, so its encounter ID is known to be right. */
   seen: boolean;
   selection: PlaylistSelection;
+}
+
+/** Changes to a cue row for songs that are not for a boss. */
+interface CueRowOptions {
+  emptyText: string;
+  /** Shown above the song choice. */
+  intro: HTMLElement[];
+  actions: HTMLElement[];
+  onChange: () => void;
+  onClear: () => void;
 }
 
 const stageTitle = getElement<HTMLElement>("#stageTitle");
@@ -311,6 +321,7 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  await loadMoments();
   await refreshConnectedPlaylistLibraries(state.providerAccounts);
 }
 
@@ -385,6 +396,7 @@ function updateStage(): void {
   setlist.querySelectorAll<HTMLElement>(".cue").forEach((row) => {
     row.dataset.playing = String(row.dataset.cueId === liveId);
   });
+  updateFightStage();
 }
 
 /** The boss cue that the main process picks for the current pull: by ID first, then by name. */
@@ -580,7 +592,7 @@ function createRaidSection(name: string, season: string, cues: Cue[]): HTMLEleme
     item.textContent = text;
     heading.append(item);
   }
-  section.append(heading, ...cues.map(createCueRow));
+  section.append(heading, ...cues.map((cue) => createCueRow(cue)));
   return section;
 }
 
@@ -599,7 +611,7 @@ function addBoss(): void {
   openCue(cue.id);
 }
 
-function createCueRow(cue: Cue): HTMLElement {
+function createCueRow(cue: Cue, options?: CueRowOptions): HTMLElement {
   const row = document.createElement("div");
   row.className = "cue";
   row.dataset.cueId = cue.id;
@@ -622,15 +634,19 @@ function createCueRow(cue: Cue): HTMLElement {
     row.dataset.empty = String(isEmpty);
     song.textContent = !isEmpty
       ? `${getSongName(cue.selection)}${cue.selection.shuffleEnabled ? ", shuffled" : ""}`
-      : cue === defaultCue ? "Pick a song" : "Default";
+      : options?.emptyText ?? (cue === defaultCue ? "Pick a song" : "Default");
   };
   updateLine();
 
   const editor = createCueEditor(cue, () => {
     updateLine();
+    if (options) {
+      options.onChange();
+      return;
+    }
     updateStage();
     scheduleSave();
-  });
+  }, options);
   const showEditor = (isOpen: boolean) => {
     editor.hidden = !isOpen;
     line.setAttribute("aria-expanded", String(isOpen));
@@ -646,7 +662,7 @@ function createCueRow(cue: Cue): HTMLElement {
   return row;
 }
 
-function createCueEditor(cue: Cue, onChange: () => void): HTMLElement {
+function createCueEditor(cue: Cue, onChange: () => void, options?: CueRowOptions): HTMLElement {
   const editor = document.createElement("div");
   editor.className = "cue-editor";
 
@@ -712,21 +728,29 @@ function createCueEditor(cue: Cue, onChange: () => void): HTMLElement {
   foot.append(shuffleLabel);
 
   if (cue !== defaultCue) {
-    foot.append(
+    const actions = document.createElement("div");
+    actions.className = "cue-actions";
+    actions.append(
+      ...(options?.actions ?? []),
       createButton(cue.listed || cue.seen ? "Clear song" : "Remove boss", () => {
         if (cue.listed || cue.seen) {
           cue.selection = createEmptySelection(cue.selection.providerId, false);
         } else {
           bossCues = bossCues.filter((item) => item !== cue);
         }
+        if (options) {
+          options.onClear();
+          return;
+        }
         renderSetlist();
         updateStage();
         scheduleSave();
       })
     );
+    foot.append(actions);
   }
 
-  editor.append(source, fields, foot);
+  editor.append(...(options?.intro ?? []), source, fields, foot);
   return editor;
 }
 
@@ -1296,6 +1320,7 @@ async function refreshProviderPlaylists(providerId: PlaylistProviderId): Promise
     showError(error);
   }
   renderSetlist();
+  renderMoments();
   updateStage();
 }
 

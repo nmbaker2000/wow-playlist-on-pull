@@ -39,7 +39,8 @@ Then open WoW Pull Playlist and:
 1. In **Setup**, select the active combat log file. It is usually under `World of Warcraft\_retail_\Logs` and starts with `WoWCombatLog`. You only do this once: the game starts a new file each session, and the app moves to the newest one in that folder by itself.
 2. In **Setlist**, pick a default song.
 3. Optionally give a boss its own song. Every live Midnight raid boss is on the setlist.
-4. Click **Start listening** before the pull.
+4. Optionally give **Moments** their own songs: Bloodlust, the boss's last few percent, a kill and a wipe.
+5. Click **Start listening** before the pull.
 
 Supported playback sources:
 
@@ -75,6 +76,18 @@ The YouTube browser session uses `@ghostery/adblocker-electron` with ads-and-tra
 
 That protection is best effort. It is not a guarantee that YouTube ads will be removed, and YouTube may interrupt playback when it detects request blocking. YouTube Premium is the supported path for dependable no-ad playback.
 
+## Moments
+
+![Songs for Bloodlust, the last few percent, a kill and a wipe](docs/images/moments.png)
+
+- **Bloodlust** plays while Bloodlust, Heroism, Time Warp or any other version is up. Then the pull song carries on from where it was.
+- **Last 10%** plays from the boss health you choose until the fight ends. It needs Advanced Combat Logging, which is in the game under Options, System, Network.
+- **Boss kill** and **Wipe** play after the fight, for as long as you choose or until the next pull. Wipes under 15 seconds count as resets and stay quiet.
+
+A moment with no song changes nothing. **Rehearse** on the same page plays a whole made-up fight in 36 seconds, so you can hear your songs without the game.
+
+The game writes its combat log in batches, so a song can start a little after the moment itself.
+
 ## Developing
 
 Use Node.js 22.12 or newer.
@@ -99,6 +112,8 @@ npm run dist:win
 `npm run dist:win` writes the Windows installer to `release/`.
 
 Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube, local media, music apps, and radio or audio links. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
+
+Moments start in `src/main/fightMusic.ts`: `fightTracker.ts` reads the log, `fightDirector.ts` picks the song and `momentPlayer.ts` plays it.
 
 To regenerate the README and instructions screenshots after UI changes:
 

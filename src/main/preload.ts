@@ -1,4 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { FightMomentId, FightMoments } from "./fightMoments";
+import type { FightMusicState } from "./fightMusic";
+import type { FightOutcome } from "./fightTracker";
 import type { PlayerStatus } from "./playerLifecycle";
 import type { PullEvent } from "./pullDetector";
 import type { PlaylistProviderAccountActionId, PlaylistProviderId } from "./playlistProviders";
@@ -7,6 +10,20 @@ import type { ProviderPlaylistOption, YouTubeLibraryState } from "./playlistProv
 import type { PlaylistRule, PlaylistRuleSettings } from "./playlistRules";
 import type { CombatLogCandidate } from "./combatLogDiscovery";
 import type { YouTubePrivacyStatus } from "./youtubeSessionPrivacy";
+
+const fightMusic = {
+  get: (): Promise<{ moments: FightMoments; state: FightMusicState }> => ipcRenderer.invoke("fight-music:get"),
+  save: (moments: FightMoments): Promise<void> => ipcRenderer.invoke("fight-music:save", moments),
+  preview: (id: FightMomentId): Promise<void> => ipcRenderer.invoke("fight-music:preview", id),
+  rehearse: (outcome: FightOutcome): Promise<void> => ipcRenderer.invoke("fight-music:rehearse", outcome),
+  stopRehearsal: (): Promise<void> => ipcRenderer.invoke("fight-music:stop-rehearsal"),
+  stopSong: (): Promise<void> => ipcRenderer.invoke("fight-music:stop-song"),
+  onState: (callback: (state: FightMusicState) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: FightMusicState) => callback(state);
+    ipcRenderer.on("fight-music:state", listener);
+    return () => ipcRenderer.off("fight-music:state", listener);
+  }
+};
 
 export interface RendererActivityEvent {
   message: string;
@@ -130,7 +147,8 @@ const api = {
       callback(encounters);
     ipcRenderer.on("app:seen-encounters", listener);
     return () => ipcRenderer.off("app:seen-encounters", listener);
-  }
+  },
+  fightMusic
 };
 
 contextBridge.exposeInMainWorld("wowPullPlaylist", api);
