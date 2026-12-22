@@ -393,7 +393,7 @@ async function takeNextStep(): Promise<void> {
 
 function updateStage(): void {
   const isLive = isWatching && livePull !== null;
-  document.body.dataset.mood = isLive ? "roar" : isWatching ? "awake" : "asleep";
+  document.body.dataset.mood = isLive ? "playing" : isWatching ? "ready" : "off";
 
   if (isLive) {
     const cue = findLiveCue() ?? defaultCue;
@@ -405,19 +405,19 @@ function updateStage(): void {
     stageCopy.textContent = "Music starts on the next boss pull.";
     listenButton.textContent = "Stop listening";
   } else {
-    stageTitle.textContent = "Asleep";
+    stageTitle.textContent = "Not listening";
     if (!logPathInput.value) {
-      stageCopy.textContent = "Show me your combat log so I can hear the pull.";
+      stageCopy.textContent = "Choose your combat log to get started.";
       listenButton.textContent = "Choose combat log";
     } else if (!hasConfiguredPlaylistSelection(defaultCue.selection)) {
-      stageCopy.textContent = "Pick a song so there is something to play.";
+      stageCopy.textContent = "Pick the song for every boss.";
       listenButton.textContent = "Pick a song";
     } else {
-      stageCopy.textContent = "Wake me before the next pull.";
+      stageCopy.textContent = "Start before the next pull.";
       listenButton.textContent = "Start listening";
     }
   }
-  stageTitle.classList.toggle("long", (stageTitle.textContent ?? "").length > 12);
+  stageTitle.classList.toggle("long", (stageTitle.textContent ?? "").length > 18);
 
   const liveId = isLive ? (findLiveCue() ?? defaultCue).id : null;
   setlist.querySelectorAll<HTMLElement>(".cue").forEach((row) => {

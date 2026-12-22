@@ -1,82 +1,192 @@
-/* Shared by the main window and the local player: fonts, palette and the raid boss. */
+/* Shared by the main window and the local player: fonts, palette and the record. */
 
 @font-face {
-  font-family: "Sofia Sans";
-  font-weight: 100 1000;
-  src: url("./fonts/sofia-sans-latin-wght-normal.woff2") format("woff2");
+  font-family: "Bodoni Moda";
+  font-weight: 400 900;
+  src: url("./fonts/bodoni-moda-latin-opsz-normal.woff2") format("woff2");
 }
 
 @font-face {
-  font-family: "Sofia Sans Extra Condensed";
-  font-weight: 100 1000;
-  src: url("./fonts/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2");
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  src: url("./fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
 }
 
 :root {
-  --font-body: "Sofia Sans", "Segoe UI", system-ui, sans-serif;
-  --font-poster: "Sofia Sans Extra Condensed", "Arial Narrow", Impact, sans-serif;
-  --night: #1d0b22;
-  --plum: #4a1f52;
-  --tomato: #ff5238;
-  --yellow: #ffce3a;
-  --paper: #ffeef0;
+  --font-body: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --font-title: "Bodoni Moda", "Bodoni MT", Didot, Georgia, serif;
+  --black: #0a0909;
+  --ivory: #f3eeea;
+  --ash: #a69d99;
+  --red: #b3122b;
+  --red-lit: #ff5d6c;
 }
 
-.boss {
-  display: block;
+/* The light is fixed and only the label turns, the way a real record catches light. */
+.record {
+  position: relative;
+  isolation: isolate;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  --light: 109 103 101;
+  --sheen: conic-gradient(
+      from 28deg,
+      transparent 0deg,
+      rgb(var(--light) / 85%) 17deg,
+      transparent 40deg,
+      transparent 168deg,
+      rgb(var(--light) / 60%) 194deg,
+      transparent 222deg,
+      transparent 262deg,
+      rgb(var(--light) / 18%) 280deg,
+      transparent 300deg
+    );
+  background:
+    var(--sheen),
+    radial-gradient(
+      closest-side,
+      #080707 39.5%,
+      transparent 40% 55.6%,
+      #050505 56% 56.8%,
+      transparent 57.2% 73.6%,
+      #050505 74% 74.8%,
+      transparent 75.2% 95.5%,
+      #050505 96.2% 98.6%,
+      #35302f 99.4%,
+      #0c0b0b 100%
+    ),
+    repeating-radial-gradient(circle at center, #0b0a0a 0 1.5px, #1c1919 2.5px 3px);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+}
+
+/* The red light is two layers, on the grooves and around the disc. Changing state only fades them. */
+.record::before,
+.record::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 700ms;
+  will-change: opacity;
+}
+
+.record::after {
+  inset: -40%;
+  background: radial-gradient(
+    closest-side,
+    transparent 55.3%,
+    rgb(214 24 54 / 42%) 55.6%,
+    rgb(214 24 54 / 19%) 68%,
+    rgb(214 24 54 / 6%) 82%,
+    transparent 100%
+  );
+}
+
+.record::before {
+  inset: 0;
+  --light: 240 58 78;
+  --sheen: conic-gradient(
+      from 28deg,
+      transparent 0deg,
+      rgb(var(--light) / 85%) 17deg,
+      transparent 40deg,
+      transparent 168deg,
+      rgb(var(--light) / 60%) 194deg,
+      transparent 222deg,
+      transparent 262deg,
+      rgb(var(--light) / 18%) 280deg,
+      transparent 300deg
+    );
+  background: var(--sheen);
+}
+
+[data-mood="ready"] .record::before,
+[data-mood="ready"] .record::after {
+  opacity: 0.5;
+}
+
+[data-mood="playing"] .record::before,
+[data-mood="playing"] .record::after {
+  opacity: 1;
+}
+
+.record .label {
+  position: absolute;
+  inset: 31.5%;
+  width: 37%;
+  height: 37%;
+}
+
+.label .paper {
+  fill: #4a0d17;
+  transition: fill 700ms;
+}
+
+[data-mood="ready"] .label .paper {
+  fill: #7d1022;
+}
+
+[data-mood="playing"] .label .paper {
+  fill: var(--red);
+}
+
+.label .rule {
+  fill: none;
+  stroke: rgba(243, 238, 234, 0.35);
+}
+
+.label text {
+  fill: var(--ivory);
+  font: 500 15px var(--font-title);
+  font-variation-settings: "opsz" 11;
+}
+
+.label .hole {
+  fill: var(--black);
+}
+
+.record .arm {
+  position: absolute;
+  top: -4%;
+  left: 86%;
+  width: 24%;
   overflow: visible;
+  transform: rotate(-9deg);
+  transform-origin: 62% 14%;
+  transition: transform 900ms cubic-bezier(0.45, 0, 0.2, 1);
 }
 
-.boss .skin { fill: #2bb3a3; }
-.boss .skin-shade { fill: #1b8279; }
-.boss .horn { fill: #ffe6c4; }
-.boss .horn-shade { fill: #e0b58c; }
-.boss .cup { fill: #ff9db5; }
-.boss .cup-shade { fill: #dc6f8d; }
-.boss .dark { fill: var(--night); }
-.boss .white { fill: #ffffff; }
-.boss .tongue { fill: #e8435f; }
-.boss .line {
-  fill: none;
-  stroke: var(--night);
-  stroke-width: 7;
-  stroke-linecap: round;
+[data-mood="ready"] .record .arm {
+  transform: rotate(4deg);
 }
 
-.boss .band {
-  fill: none;
-  stroke: var(--night);
-  stroke-width: 15;
-}
-
-.boss .awake,
-.boss .roar,
-[data-mood="awake"] .boss .asleep,
-[data-mood="roar"] .boss .asleep,
-[data-mood="roar"] .boss .quiet {
-  display: none;
-}
-
-[data-mood="awake"] .boss .awake,
-[data-mood="roar"] .boss .awake,
-[data-mood="roar"] .boss .roar {
-  display: inline;
+[data-mood="playing"] .record .arm {
+  transform: rotate(15deg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .boss .head {
-    animation: breathe 3.2s ease-in-out infinite alternate;
+  .label {
+    animation: turn 1.8s linear infinite paused;
   }
 
-  [data-mood="roar"] .boss .head {
-    animation: headbang 260ms ease-in-out infinite alternate;
+  [data-mood="playing"] .label {
+    animation-play-state: running;
   }
 }
 
-@keyframes breathe {
-  to { transform: translateY(5px); }
+@media (prefers-reduced-motion: reduce) {
+  .record::before,
+  .record::after,
+  .record .arm,
+  .label .paper {
+    transition: none;
+  }
 }
 
-@keyframes headbang {
-  to { transform: translateY(16px); }
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
 }

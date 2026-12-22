@@ -204,7 +204,7 @@ async function main() {
     width: 1180,
     height: 780,
     show: false,
-    backgroundColor: "#1d0b22",
+    backgroundColor: "#0a0909",
     webPreferences: {
       contextIsolation: true,
       preload: preloadPath
@@ -212,6 +212,8 @@ async function main() {
   });
 
   await window.loadFile(rendererHtml);
+  // A hidden window does not run transitions, so skip to their end state.
+  await window.webContents.insertCSS("*, *::before, *::after { transition: none !important; }");
   await waitForRender(window);
   await capture(window, "dashboard.png");
 

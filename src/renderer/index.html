@@ -8,51 +8,42 @@
     <link rel="stylesheet" href="./theme.css" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body data-mood="asleep">
+  <body data-mood="off">
     <aside class="stage">
-      <div class="billing">
-        <h1>Pull Playlist</h1>
-        <h2 id="stageTitle">Asleep</h2>
-        <p id="stageCopy"></p>
+      <h1 class="sr-only">Pull Playlist</h1>
+      <div class="record" aria-hidden="true">
+        <svg class="label" viewBox="0 0 200 200">
+          <defs>
+            <path id="labelArc" d="M100 100m-70 0a70 70 0 0 1 140 0" />
+          </defs>
+          <circle class="paper" cx="100" cy="100" r="100" />
+          <circle class="rule" cx="100" cy="100" r="90" />
+          <circle class="rule" cx="100" cy="100" r="34" />
+          <text text-anchor="middle"><textPath href="#labelArc" startOffset="50%">Pull Playlist</textPath></text>
+          <text x="100" y="164" text-anchor="middle">Side A</text>
+          <circle class="hole" cx="100" cy="100" r="5" />
+        </svg>
+        <svg class="arm" viewBox="0 0 120 380">
+          <defs>
+            <linearGradient id="steel">
+              <stop offset="0" stop-color="#6f6967" />
+              <stop offset="0.4" stop-color="#f3eeea" />
+              <stop offset="1" stop-color="#4a4544" />
+            </linearGradient>
+          </defs>
+          <circle cx="74" cy="53" r="30" fill="#1b1918" />
+          <circle cx="74" cy="53" r="29.5" fill="none" stroke="#575150" />
+          <path d="M70 6h8v262l-34 62-7-4 33-60z" fill="url(#steel)" />
+          <rect x="64" y="4" width="20" height="30" rx="3" fill="#2b2726" stroke="#575150" />
+          <circle cx="74" cy="53" r="11" fill="url(#steel)" />
+          <path d="M45 318l15 8-19 35-15-8z" fill="#2b2726" stroke="#575150" />
+        </svg>
       </div>
-      <svg class="boss" viewBox="0 0 320 250" aria-hidden="true">
-        <path class="skin-shade" d="M28 250c4-52 48-78 132-78s128 26 132 78z" />
-        <g class="head">
-          <path class="horn" d="M84 92C46 84 22 52 30 6c14 30 38 40 76 44z" />
-          <path class="horn-shade" d="M84 92C60 87 42 72 34 50c18 16 38 20 60 20z" />
-          <path class="horn" d="M236 92c38-8 62-40 54-86-14 30-38 40-76 44z" />
-          <path class="horn-shade" d="M236 92c24-5 42-20 50-42-18 16-38 20-60 20z" />
-          <path class="skin" d="M160 34c58 0 92 36 92 92 0 64-38 98-92 98s-92-34-92-98c0-56 34-92 92-92z" />
-          <path class="skin-shade" d="M230 60c14 16 22 38 22 66 0 64-38 98-92 98-22 0-41-6-56-16 82 4 136-58 126-148z" />
-          <path class="band" d="M62 128C60 58 100 22 160 22s100 36 98 106" />
-          <rect class="cup" x="40" y="96" width="38" height="68" rx="16" />
-          <rect class="cup" x="242" y="96" width="38" height="68" rx="16" />
-          <path class="cup-shade" d="M40 134h38v14a16 16 0 0 1-16 16h-6a16 16 0 0 1-16-16zM242 134h38v14a16 16 0 0 1-16 16h-6a16 16 0 0 1-16-16z" />
-          <g class="asleep">
-            <path class="line" d="M98 116q18 14 36 0M186 116q18 14 36 0" />
-          </g>
-          <g class="awake">
-            <circle class="white" cx="118" cy="110" r="21" />
-            <circle class="white" cx="202" cy="110" r="21" />
-            <circle class="dark" cx="123" cy="113" r="9" />
-            <circle class="dark" cx="197" cy="113" r="9" />
-            <path class="line" d="M92 84l42 13M228 84l-42 13" />
-          </g>
-          <path class="dark" d="M148 134h8l-2 9zM164 134h8l-6 9z" />
-          <g class="quiet">
-            <path class="line" d="M118 172q42 14 84 0" />
-            <path class="white" d="M126 177l7-23 10 25zM194 177l-7-23-10 25z" />
-          </g>
-          <g class="roar">
-            <path class="dark" d="M106 154q54-14 108 0 4 58-54 60-58-2-54-60z" />
-            <path class="tongue" d="M124 200q36-28 72 0-14 14-36 14t-36-14z" />
-            <path class="white" d="M116 152l10 22 9-25zM204 152l-10 22-9-25zM146 148l6 13 7-13zM174 148l-6 13-7-13z" />
-          </g>
-        </g>
-        <path class="skin" d="M34 250c-4-26 6-38 24-38 20 0 32 12 32 38zM230 250c0-26 12-38 32-38 18 0 28 12 24 38z" />
-        <path class="line" d="M50 249v-12M68 249v-12M252 249v-12M270 249v-12" />
-      </svg>
       <div class="booth">
+        <div>
+          <h2 id="stageTitle">Not listening</h2>
+          <p id="stageCopy"></p>
+        </div>
         <div class="buttons">
           <button id="listen" type="button">Start listening</button>
           <button id="testPlaylist" type="button">Test song</button>

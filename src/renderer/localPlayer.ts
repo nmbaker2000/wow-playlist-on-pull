@@ -128,7 +128,7 @@ function getSourceLabel(filePath: string): string {
 audio?.addEventListener("ended", playNextTrack);
 for (const eventName of ["play", "pause", "ended", "emptied"]) {
   audio?.addEventListener(eventName, () => {
-    document.body.dataset.mood = audio.paused || audio.ended ? "awake" : "roar";
+    document.body.dataset.mood = audio.paused || audio.ended ? "ready" : "playing";
   });
 }
 

@@ -12,7 +12,7 @@ Enable combat logging in World of Warcraft:
 
 Open WoW Pull Playlist. The big button on the left always does the next thing you need: it takes you to **Setup** to choose the active `WoWCombatLog.txt`, then to the song for every boss, then becomes **Start listening**. Click it before the next boss pull.
 
-The left side shows the state at a glance: purple and asleep when it is off, red when it is listening, and yellow while a pull is playing.
+The record shows the state at a glance: grey light when the app is off, red light and the needle ready when it is listening, and turning under bright red light while a pull is playing.
 
 ![Setlist while listening for a pull](images/dashboard.png)
 
