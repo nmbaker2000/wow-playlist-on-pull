@@ -1,4 +1,4 @@
-/* The Keys page, and what the record shows during a Mythic+ key. Loads before renderer.ts and shares its helpers. */
+/* The Keys page, and what the record shows during a Mythic+ key. */
 
 type KeySongs = import("../main/keys/keySongs").KeySongs;
 type KeyMusicState = import("../main/keys/keyMusic").KeyMusicState;
@@ -14,9 +14,9 @@ interface KeySongOptions {
   onChange: (selection: PlaylistSelection) => void;
 }
 
-const keySongList = getMomentElement("#keySongs");
-const dungeonList = getMomentElement("#dungeons");
-const keyNote = getMomentElement("#keyNote");
+const keySongList = getElement<HTMLElement>("#keySongs");
+const dungeonList = getElement<HTMLElement>("#dungeons");
+const keyNote = getElement<HTMLElement>("#keyNote");
 const rehearseKeyButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-rehearse-key]"));
 
 const KEY_SONG_LENGTH_CHOICES: Array<[seconds: number, text: string]> = [

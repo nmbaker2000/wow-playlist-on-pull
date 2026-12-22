@@ -25,7 +25,9 @@ test("Windows package and runtime identity use the app name shown in system UI",
 });
 
 test("all app-created windows use the shared taskbar icon", () => {
-  const sourceFiles = [path.join(__dirname, "..", "..", "src", "main", "main.ts")];
+  const sourceFiles = ["main.ts", "playerWindow.ts", "providerAccounts.ts"].map((name) =>
+    path.join(__dirname, "..", "..", "src", "main", name)
+  );
 
   for (const sourceFile of sourceFiles) {
     const source = readFileSync(sourceFile, "utf8");
@@ -39,7 +41,9 @@ test("all app-created windows use the shared taskbar icon", () => {
 });
 
 test("all app-created windows apply Windows taskbar app details", () => {
-  const sourceFiles = [path.join(__dirname, "..", "..", "src", "main", "main.ts")];
+  const sourceFiles = ["main.ts", "playerWindow.ts", "providerAccounts.ts"].map((name) =>
+    path.join(__dirname, "..", "..", "src", "main", name)
+  );
 
   for (const sourceFile of sourceFiles) {
     const source = readFileSync(sourceFile, "utf8");

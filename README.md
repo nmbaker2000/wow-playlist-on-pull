@@ -167,6 +167,10 @@ These run the real app with made-up combat logs.
 
 Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube, local media, music apps, and radio or audio links. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
 
+The music for a pull runs through three files in `src/main`: `pullWatcher.ts` follows the combat log, `pullPlayer.ts` keeps the player and its state, and `songLoader.ts` puts songs into a player window. `main.ts` connects everything and answers the window.
+
+Each page of the window has its own script in `src/renderer`. They share one global scope and load in the order that `index.html` lists them; `renderer.ts` starts the window.
+
 Moments start in `src/main/fightMusic.ts`: `fightTracker.ts` reads the log, `fightDirector.ts` picks the song and `momentPlayer.ts` plays it.
 
 Mythic+ is under `src/main/keys`. Update `dungeons.ts` when a new season starts.
