@@ -53,6 +53,10 @@ jobs:
         timeout-minutes: 6
         run: npm run smoke:pulls
 
+      - name: Play Mythic+ keys to the app
+        timeout-minutes: 5
+        run: npm run smoke:keys
+
   hard-nights:
     name: Trouble and long nights
     runs-on: windows-latest

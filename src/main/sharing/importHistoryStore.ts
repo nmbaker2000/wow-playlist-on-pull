@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { writeJsonFile } from "../pullFeel/jsonFile";
+import { writeJsonFile } from "../jsonFile";
 import { getSlotKey } from "./setlist";
 import type { SetlistImport } from "./setlistImport";
 

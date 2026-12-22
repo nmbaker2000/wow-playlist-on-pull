@@ -24,6 +24,10 @@ import {
 } from "./playlistRules";
 import { FightMusic } from "./fightMusic";
 import { registerFightMusicIpc } from "./fightMusicIpc";
+import { registerKeyMusicIpc } from "./keys/keyMusicIpc";
+import { KeyMusic } from "./keys/keyMusic";
+import { KeyPlayer } from "./keys/keyPlayer";
+import { listKeySelections } from "./keys/keySongs";
 import { MomentPlayer } from "./momentPlayer";
 import { PullDetector, PullEvent } from "./pullDetector";
 import { applyPlaybackVolumeToWebContents, normalizePlaybackVolume } from "./playerVolume";
@@ -163,9 +167,8 @@ const fightMusic = new FightMusic({
   stopPullSong: (endedPull) =>
     stopConfiguredPlaylist({ rePreload: settings.preloadEnabled && tailer !== null, closeWindow: false, endedPull }),
   stopTest: async () => {
-    if (isRehearsing) {
-      await stopConfiguredPlaylist({ rePreload: settings.preloadEnabled && tailer !== null, closeWindow: false });
-    }
+    keyMusic.stopSong();
+    await stopSongTest();
   },
   publish: (state) => mainWindow?.webContents.send("fight-music:state", state),
   log: sendActivity,
@@ -186,6 +189,34 @@ new SetlistSharing({
     fightMusic.momentsChanged();
   },
   log: sendActivity
+});
+
+const keyPlayer = new KeyPlayer({
+  createWindow: (providerId) => createPlayerWindow({ show: false, providerId }),
+  // A boss cannot wait for a song to be listened to.
+  loadPaused: (window, selection) => loadPausedSong(window, selection, 0),
+  playFromStart: playPausedSong,
+  getVolume: () => settings.playbackVolume
+});
+const keyMusic = new KeyMusic({
+  getSongs: () => settings.keySongs,
+  player: keyPlayer,
+  quietOthers: async () => {
+    await fightMusic.stopRehearsal();
+    fightMusic.stopSong();
+    await stopSongTest();
+  },
+  publish: (state) => mainWindow?.webContents.send("key-music:state", state),
+  log: sendActivity,
+  reportError: sendPlayerError
+});
+registerKeyMusicIpc(ipcMain, keyMusic, {
+  getSongs: () => settings.keySongs,
+  saveSongs: async (songs) => {
+    settings.keySongs = songs;
+    await persistSettings();
+    void listenToConfiguredSongs();
+  }
 });
 
 const songAnalyzer = new SongAnalyzerWindow();
@@ -295,6 +326,7 @@ function createMainWindow(): void {
     mainWindow = null;
     stopWatchingLog();
     fightMusic.stop();
+    keyMusic.end();
     songLibrary.pause();
     songAnalyzer.close();
     void stopConfiguredPlaylist({ rePreload: false, closeWindow: true });
@@ -386,6 +418,7 @@ ipcMain.handle("app:set-playback-volume", async (_event, volume: number) => {
   await persistSettings();
   await applyPlaybackVolumeToPlayerWindow(settings.playbackVolume);
   await applyPlaybackVolumeToPlayerWindow(settings.playbackVolume, momentPlayer.getPlayingWindow());
+  await applyPlaybackVolumeToPlayerWindow(settings.playbackVolume, keyPlayer.getPlayingWindow());
   return settings.playbackVolume;
 });
 
@@ -419,6 +452,7 @@ ipcMain.handle("app:rehearse", async (_event, input: PlaylistRule["selection"]) 
   getPlaylistProvider(selection.providerId).buildPlaybackUrl(selection);
   await fightMusic.stopRehearsal();
   fightMusic.stopSong();
+  keyMusic.stopSong();
   isRehearsing = true;
   try {
     await playConfiguredPlaylist(undefined, selection);
@@ -472,9 +506,13 @@ ipcMain.handle("app:start-watching", async () => {
     if (pullEvent) {
       acceptPullEvent(pullEvent);
     }
+    keyMusic.acceptLine(line);
   });
 
-  tailer.on("quiet", endUnfinishedPull);
+  tailer.on("quiet", () => {
+    endUnfinishedPull();
+    keyMusic.end();
+  });
   tailer.on("switched", (logPath) => {
     endUnfinishedPull();
     settings.logPath = logPath;
@@ -508,12 +546,14 @@ ipcMain.handle("app:start-watching", async () => {
 ipcMain.handle("app:stop-watching", async () => {
   stopWatchingLog();
   fightMusic.stop();
+  keyMusic.end();
   await stopConfiguredPlaylist({ rePreload: false, closeWindow: false });
   sendActivity("Stopped watching");
   return { isWatching: false };
 });
 
 ipcMain.handle("app:test-playlist", async () => {
+  keyMusic.stopSong();
   await playConfiguredPlaylist();
 });
 
@@ -595,6 +635,7 @@ function acceptPullEvent(pullEvent: PullEvent): void {
   mainWindow?.webContents.send("app:pull-event", pullEvent);
 
   if (pullEvent.type === "pull-started") {
+    keyMusic.end();
     endRehearsal();
     songLibrary.pause();
     livePull = pullEvent;
@@ -672,7 +713,11 @@ async function saveMoments(moments: AppSettings["fightMoments"]): Promise<void> 
 }
 
 async function listenToConfiguredSongs(): Promise<void> {
-  for (const { selection } of [...getPlaylistRules(), ...Object.values(settings.fightMoments)]) {
+  const selections = [
+    ...[...getPlaylistRules(), ...Object.values(settings.fightMoments)].map(({ selection }) => selection),
+    ...listKeySelections(settings.keySongs)
+  ];
+  for (const selection of selections) {
     if (selection.localMedia) {
       songLibrary.listen(await resolveLocalMediaTracks(selection.localMedia).catch(() => []));
     }
@@ -684,6 +729,13 @@ function refreshPreload(): void {
   if (tailer && settings.preloadEnabled && ["ready", "preloading", "error"].includes(playerStatus)) {
     currentPlaybackUrl = null;
     void preloadConfiguredPlaylist();
+  }
+}
+
+/** Stops a song that is being tested from the Setlist. */
+async function stopSongTest(): Promise<void> {
+  if (isRehearsing) {
+    await stopConfiguredPlaylist({ rePreload: settings.preloadEnabled && tailer !== null, closeWindow: false });
   }
 }
 
@@ -957,10 +1009,14 @@ async function stopConfiguredPlaylist(options: {
 }
 
 /** Loads a song into a hidden window and leaves it paused at the start. */
-async function loadPausedSong(window: BrowserWindow, selection: PlaylistRule["selection"]): Promise<void> {
+async function loadPausedSong(
+  window: BrowserWindow,
+  selection: PlaylistRule["selection"],
+  // Never keep a fight waiting for a song to be listened to.
+  findDropWaitMs: number = fightMusic.getState().phase === "live" ? 0 : FIND_DROP_WAIT_MS
+): Promise<void> {
   if (getPlaybackRoute(selection.providerId) === "local-media") {
-    // Never keep a fight waiting for a song to be listened to.
-    const songs = await createSongQueue(selection, fightMusic.getState().phase === "live" ? 0 : FIND_DROP_WAIT_MS);
+    const songs = await createSongQueue(selection, findDropWaitMs);
     await loadLocalPlayer(window, songs, selection, true, settings.playbackVolume, false);
     return;
   }

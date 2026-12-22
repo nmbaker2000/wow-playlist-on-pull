@@ -3,7 +3,7 @@ type DesktopAppId = "spotify" | "apple-music" | "last-used";
 type PlaylistProviderAccountActionId = "youtube-login";
 type PlaylistSelectionSource = "manual" | "account" | "local";
 type AppTheme = "dark" | "light";
-type View = "setlist" | "share" | "moments" | "recap" | "setup";
+type View = "setlist" | "moments" | "keys" | "share" | "recap" | "setup";
 type WantedSong = import("../main/sharing").SharingState["wanted"][number];
 
 interface PlaylistRule {
@@ -325,6 +325,7 @@ async function bootstrap(): Promise<void> {
   });
 
   await loadMoments();
+  await loadKeys();
   await refreshConnectedPlaylistLibraries(state.providerAccounts);
 }
 
@@ -401,6 +402,7 @@ function updateStage(): void {
     row.dataset.playing = String(row.dataset.cueId === liveId);
   });
   updateFightStage();
+  updateKeyStage();
 }
 
 /** The boss cue that the main process picks for the current pull: by ID first, then by name. */

@@ -30,15 +30,18 @@ export function hasSong(selection: PlaylistSelection): boolean {
     : Boolean(selection.playlistUrlOrId.trim() || selection.playlistId);
 }
 
-function readMoment(moment: Partial<FightMoment> | null | undefined, defaultSeconds: number): FightMoment {
+export function readMoment(moment: Partial<FightMoment> | null | undefined, defaultSeconds: number): FightMoment {
   const { selection, seconds } = moment ?? {};
   return {
-    // These songs play in windows of this app, so a music app cannot play them.
-    selection:
-      selection && selection.providerId !== "desktop-app"
-        ? normalizePlaylistSelection(selection)
-        : createManualPlaylistSelection("youtube", ""),
+    selection: readSelection(selection),
     seconds:
       typeof seconds === "number" && Number.isFinite(seconds) ? Math.min(3600, Math.max(0, seconds)) : defaultSeconds
   };
+}
+
+export function readSelection(selection: PlaylistSelection | undefined): PlaylistSelection {
+  // These songs play in windows of this app, so a music app cannot play them.
+  return selection && selection.providerId !== "desktop-app"
+    ? normalizePlaylistSelection(selection)
+    : createManualPlaylistSelection("youtube", "");
 }

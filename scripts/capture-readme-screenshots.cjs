@@ -7,6 +7,8 @@ const rendererHtml = path.join(rootDir, "dist", "renderer", "index.html");
 const outputDir = path.join(rootDir, "docs", "images");
 const preloadPath = path.join(outputDir, "screenshot-preload.cjs");
 
+const NO_TRANSITIONS = "*, *::before, *::after { transition: none !important; }";
+
 /** A made-up raid night, run through the app's own recap code. */
 function createRecapState() {
   const { groupRaidNights, summarizeHistory } = require(path.join(rootDir, "dist", "main", "recap", "raidNights.js"));
@@ -34,6 +36,8 @@ function createRecapState() {
   const nights = groupRaidNights(pulls);
   return { guildName: "", nights, totals: summarizeHistory(pulls, nights.length) };
 }
+
+const { DUNGEONS } = require(path.join(rootDir, "dist", "main", "keys", "dungeons.js"));
 
 const createMockPreload = () => `
 const { contextBridge } = require("electron");
@@ -217,6 +221,34 @@ contextBridge.exposeInMainWorld("wowPullPlaylist", {
   },
   onProviderAccounts: noop,
   onSeenEncounters: noop,
+  keyMusic: {
+    get: async () => ({
+      songs: {
+        run: song("Two Chests Deep"),
+        boss: song("Mythic Pull Mix"),
+        timed: { selection: song("Champagne Hour"), seconds: 60 },
+        overtime: { selection: emptySong, seconds: 30 },
+        dungeons: { 399: song("Dragonfire Disco") },
+        bosses: {}
+      },
+      dungeons: ${JSON.stringify(DUNGEONS)},
+      state: {
+        phase: location.hash === "#key" ? "boss" : "idle",
+        rehearsal: false,
+        dungeonName: "Murder Row",
+        challengeId: "587",
+        level: 12,
+        bossId: "",
+        bossName: "Kystia Manaheart",
+        result: null,
+        durationMs: 0,
+        marginMs: 0,
+        song: song("Mythic Pull Mix")
+      }
+    }),
+    save: async () => undefined,
+    onState: noop
+  },
   fightMusic: {
     get: async () => ({
       moments: {
@@ -266,7 +298,7 @@ async function main() {
 
   await window.loadFile(rendererHtml);
   // A hidden window does not run transitions, so skip to their end state.
-  await window.webContents.insertCSS("*, *::before, *::after { transition: none !important; }");
+  await window.webContents.insertCSS(NO_TRANSITIONS);
   await waitForRender(window);
   // The first capture makes a hidden window paint. The second one has the final state.
   await window.webContents.capturePage();
@@ -285,6 +317,15 @@ async function main() {
   await click(window, '[data-view="moments"]');
   await click(window, "#momentList .cue:nth-child(1) .cue-line");
   await capture(window, "moments.png");
+
+  // The record during a key.
+  await window.loadURL("about:blank");
+  await window.loadFile(rendererHtml, { hash: "key" });
+  await window.webContents.insertCSS(NO_TRANSITIONS);
+  await click(window, '[data-view="keys"]');
+  await window.webContents.capturePage();
+  await waitForRender(window);
+  await capture(window, "keys.png");
 
   window.destroy();
   await fs.rm(preloadPath, { force: true });

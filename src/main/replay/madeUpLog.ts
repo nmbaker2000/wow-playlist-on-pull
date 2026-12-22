@@ -8,6 +8,13 @@ export interface MadeUpBoss {
   instanceId: number;
 }
 
+export interface MadeUpKey {
+  name: string;
+  instanceId: number;
+  challengeId: number;
+  level: number;
+}
+
 interface PullEnd {
   kill?: boolean;
   lengthMs: number;
@@ -42,6 +49,18 @@ export class MadeUpLog {
 
   zone(raid: { zone: string; instanceId: number; difficulty: number }): this {
     return this.add(`ZONE_CHANGE,${raid.instanceId},"${raid.zone}",${raid.difficulty}`);
+  }
+
+  /** The game first writes an end with no result, to clear the last key. */
+  startKey(key: MadeUpKey): this {
+    return this.add(`CHALLENGE_MODE_END,${key.instanceId},0,0,0,0.000000,0.000000`)
+      .wait(200)
+      .add(`CHALLENGE_MODE_START,"${key.name}",${key.instanceId},${key.challengeId},${key.level},[162,10,9]`);
+  }
+
+  /** The game marks a key as a success when it is finished, in time or not. */
+  finishKey(key: MadeUpKey, lengthMs: number): this {
+    return this.add(`CHALLENGE_MODE_END,${key.instanceId},1,${key.level},${lengthMs},321.360779,1430.181641`);
   }
 
   start(boss: MadeUpBoss): this {

@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { normalizeFightMoments, type FightMoments } from "./fightMoments";
 import { retryWhileBusy, writeJsonFile } from "./jsonFile";
+import { normalizeKeySongs, type KeySongs } from "./keys/keySongs";
 import {
   createManualPlaylistSelection,
   migratePlaylistRule,
@@ -31,6 +32,7 @@ export interface AppSettings {
   preloadEnabled: boolean;
   playbackVolume: number;
   fightMoments: FightMoments;
+  keySongs: KeySongs;
 }
 
 type RawAppSettings = Partial<Omit<AppSettings, "playbackVolume">> & {
@@ -56,7 +58,8 @@ export function createDefaultSettings(): AppSettings {
     seenEncounters: [],
     preloadEnabled: true,
     playbackVolume: 1,
-    fightMoments: normalizeFightMoments(undefined)
+    fightMoments: normalizeFightMoments(undefined),
+    keySongs: normalizeKeySongs(undefined)
   };
 }
 
@@ -114,7 +117,8 @@ export function migrateRawSettings(
     seenEncounters: Array.isArray(raw.seenEncounters) ? raw.seenEncounters : [],
     preloadEnabled: typeof raw.preloadEnabled === "boolean" ? raw.preloadEnabled : true,
     playbackVolume: normalizePlaybackVolume(volumeSource),
-    fightMoments: normalizeFightMoments(raw.fightMoments)
+    fightMoments: normalizeFightMoments(raw.fightMoments),
+    keySongs: normalizeKeySongs(raw.keySongs)
   };
 }
 
