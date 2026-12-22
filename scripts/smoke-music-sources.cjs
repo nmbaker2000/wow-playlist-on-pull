@@ -123,12 +123,7 @@ async function runSmokeTest() {
         createRule("9001", "Backup Boss", { providerId: "stream", playlistUrlOrId: `${host}/station.pls` }),
         createRule("9002", "Spotify Boss", { providerId: "desktop-app", playlistUrlOrId: "", desktopApp: "spotify" })
       ],
-      preloadEnabled: true,
-      fightMoments: {
-        bloodlust: {
-          selection: { providerId: "local", source: "local", playlistUrlOrId: "", localMedia: { filePaths: [bloodlustPath], folderPaths: [] } }
-        }
-      }
+      preloadEnabled: true
     })
   );
   // The app reads its data folder once Electron is ready, so it must load after the lines above.
@@ -188,6 +183,15 @@ async function runSmokeTest() {
       await until(`the music app to pause after the ${attempt} pull`, readStandIn("paused"));
     }
 
+    const bloodlustSong = {
+      providerId: "local", source: "local", playlistUrlOrId: "", shuffleEnabled: false,
+      localMedia: { filePaths: [bloodlustPath], folderPaths: [] }
+    };
+    await main.webContents.executeJavaScript(`(async () => {
+      const { moments } = await window.wowPullPlaylist.fightMusic.get();
+      moments.bloodlust.selection = ${JSON.stringify(bloodlustSong)};
+      await window.wowPullPlaylist.fightMusic.save(moments);
+    })()`);
     pull("9002", "Spotify Boss");
     await until("the music app to play before Bloodlust", readStandIn("playing"));
     const raider = 'Player-1-00000001,"Raider01-Testrealm-US",0x514,0x0';
