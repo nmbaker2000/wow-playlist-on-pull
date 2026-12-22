@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, powerMonitor, shell } from "electron";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { LocalMediaSelection } from "./playlistProviders";
@@ -115,10 +115,20 @@ let expectedPull: PullEvent | undefined;
 /** The song that opens the loaded playlist, remembered by shuffle once a pull plays it. */
 let openingSongId: string | null = null;
 let isRehearsing = false;
+/** The pull that is on right now. */
+let livePull: PullEvent | null = null;
+let lastPlayerCrashAt = -Infinity;
+let lastMainWindowCrashAt = -Infinity;
 let youtubePrivacyReady: Promise<void> | null = null;
 
 const PLAYER_LOAD_TIMEOUT_MS = 12_000;
 const PLAYER_SETTLE_MS = 2_500;
+/** A page that crashes again this soon would only keep crashing. */
+const CRASH_LOOP_MS = 30_000;
+/** The filter lists may be slow to download. A pull cannot wait for them any longer than this. */
+const YOUTUBE_PRIVACY_WAIT_MS = 8_000;
+/** The network needs a moment after the computer wakes up. */
+const WAKE_UP_MS = 10_000;
 /** How long getting ready may wait to find the drop in a new song. */
 const FIND_DROP_WAIT_MS = 15_000;
 const YOUTUBE_LOGIN_URL = "https://www.youtube.com/account";
@@ -180,8 +190,26 @@ if (process.platform === "win32") {
   app.setAppUserModelId(appId);
 }
 
+// Electron answers an unexpected error with a message box, which holds up the music until someone closes it.
+process.on("uncaughtException", (error) => {
+  console.error(error);
+  sendActivity(`App problem: ${error.message}`);
+});
+
 app.whenReady().then(async () => {
-  settings = await loadSettings();
+  // Two copies would play two songs on every pull and overwrite each other's settings.
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+  }
+  app.on("second-instance", () => {
+    if (mainWindow) {
+      showPlayerWindow(mainWindow);
+    }
+  });
+
+  const loaded = await loadSettings();
+  settings = loaded.settings;
   songLibrary = new SongLibrary({
     filePath: path.join(app.getPath("userData"), "songs.json"),
     measure: (track) => songAnalyzer.measure(track),
@@ -196,7 +224,16 @@ app.whenReady().then(async () => {
     void publishProviderAccountStatus();
   });
   createMainWindow();
+  if (loaded.damagedPath && mainWindow) {
+    void dialog.showMessageBox(mainWindow, {
+      type: "warning",
+      message: "Your saved setlist could not be read",
+      detail: `The app starts with an empty one. The old file was kept as ${loaded.damagedPath}`
+    });
+  }
   void listenToConfiguredSongs();
+  // A song that got ready before the computer slept may have lost its connection.
+  powerMonitor.on("resume", () => setTimeout(refreshPreload, WAKE_UP_MS));
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -233,6 +270,19 @@ function createMainWindow(): void {
   });
 
   applyAppWindowIcon(mainWindow);
+  keepOnPage(mainWindow);
+  const { webContents } = mainWindow;
+  webContents.on("render-process-gone", () => {
+    const isLoop = Date.now() - lastMainWindowCrashAt < CRASH_LOOP_MS;
+    lastMainWindowCrashAt = Date.now();
+    if (!isLoop) {
+      setImmediate(() => {
+        if (!webContents.isDestroyed()) {
+          webContents.reload();
+        }
+      });
+    }
+  });
   void mainWindow.loadFile(rendererPath);
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -437,7 +487,16 @@ ipcMain.handle("app:start-watching", async () => {
     sendWatcherError(error.message);
   });
 
-  await tailer.start();
+  const startedTailer = tailer;
+  try {
+    await startedTailer.start();
+  } catch (error) {
+    startedTailer.stop();
+    if (tailer === startedTailer) {
+      tailer = null;
+    }
+    throw error;
+  }
   sendActivity("Watching combat log");
   if (settings.preloadEnabled) {
     void preloadConfiguredPlaylist();
@@ -538,12 +597,14 @@ function acceptPullEvent(pullEvent: PullEvent): void {
   if (pullEvent.type === "pull-started") {
     endRehearsal();
     songLibrary.pause();
+    livePull = pullEvent;
     addSeenEncounter(pullEvent);
     sendPullActivity(pullEvent);
-    void startConfiguredPlaylist(pullEvent).catch(sendPlayerError);
+    void startLivePullSong(pullEvent).catch(sendPlayerError);
     return;
   }
 
+  livePull = null;
   sendPullActivity(pullEvent);
   songLibrary.resume();
   expectedPull = isKill(pullEvent) ? undefined : pullEvent;
@@ -553,6 +614,23 @@ function acceptPullEvent(pullEvent: PullEvent): void {
     endedPull: pullEvent
   });
   sendActivity("Playlist stopped");
+}
+
+/** Plays the boss's song, or the default song when that one is missing or cannot be reached. */
+async function startLivePullSong(pullEvent: PullEvent): Promise<void> {
+  try {
+    await startConfiguredPlaylist(pullEvent);
+  } catch (error) {
+    const fallback = settings.defaultPlaylist.selection;
+    const isDefault = JSON.stringify(getPlaybackSelection(pullEvent)) === JSON.stringify(fallback);
+    if (isDefault || livePull !== pullEvent) {
+      throw error;
+    }
+
+    sendPlayerError(error);
+    sendActivity("Playing the default song instead");
+    await playConfiguredPlaylist(pullEvent, fallback);
+  }
 }
 
 /** Ends a pull whose end will not be logged, because the game closed or its log stopped. */
@@ -567,6 +645,7 @@ function endUnfinishedPull(): void {
 function stopWatchingLog(): void {
   tailer?.stop();
   tailer = null;
+  livePull = null;
   // The log may stop in the middle of a pull, so do not leave the library waiting for its end.
   songLibrary.resume();
 }
@@ -582,7 +661,7 @@ async function listenToConfiguredSongs(): Promise<void> {
 
 /** Loads the waiting song again after a change to how or what it plays. */
 function refreshPreload(): void {
-  if (tailer && settings.preloadEnabled && (playerStatus === "ready" || playerStatus === "preloading")) {
+  if (tailer && settings.preloadEnabled && ["ready", "preloading", "error"].includes(playerStatus)) {
     currentPlaybackUrl = null;
     void preloadConfiguredPlaylist();
   }
@@ -833,13 +912,15 @@ async function stopConfiguredPlaylist(options: {
 
   if (window && !window.isDestroyed()) {
     window.removeAllListeners("closed");
+    if (options.endedPull && wasPlaying) {
+      await rememberPlayedSongs(window);
+    }
+  }
+  if (window && !window.isDestroyed()) {
     const ending =
       wasPlaying && !options.closeWindow
         ? chooseEnding(settings.pullFeel.ending, options.endedPull, fightMusic.isMomentPlaying())
         : "cut";
-    if (options.endedPull && wasPlaying) {
-      await rememberPlayedSongs(window);
-    }
     // Endings run on a timer, which a hidden window would slow down.
     window.webContents.setBackgroundThrottling(false);
     void playEnding(window.webContents, ending).finally(() => {
@@ -948,7 +1029,15 @@ function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProvid
   closePlayerWindow();
 
   playerWindowProviderId = options.providerId;
-  playerWindow = createPlayerWindow(options);
+  const window = createPlayerWindow(options);
+  playerWindow = window;
+  // Runs before the crashed window is closed, which forgets whether it was playing.
+  window.webContents.prependOnceListener("render-process-gone", () => {
+    if (playerWindow === window) {
+      const wasPlaying = playerStatus === "playing";
+      setImmediate(() => replaceCrashedPlayer(wasPlaying));
+    }
+  });
   playerWindow.on("closed", () => {
     playerWindow = null;
     playerWindowProviderId = null;
@@ -957,6 +1046,21 @@ function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProvid
   });
 
   return playerWindow;
+}
+
+function replaceCrashedPlayer(wasPlaying: boolean): void {
+  const isLoop = Date.now() - lastPlayerCrashAt < CRASH_LOOP_MS;
+  lastPlayerCrashAt = Date.now();
+  sendActivity(`Player warning: the player crashed${isLoop ? " again" : ", starting it again"}`);
+  if (isLoop || !tailer) {
+    return;
+  }
+
+  if (wasPlaying && livePull) {
+    void startLivePullSong(livePull).catch(sendPlayerError);
+  } else if (!wasPlaying && settings.preloadEnabled) {
+    void preloadConfiguredPlaylist();
+  }
 }
 
 function createPlayerWindow(options: { show: boolean; providerId: PlaylistProviderId }): BrowserWindow {
@@ -978,9 +1082,19 @@ function createPlayerWindow(options: { show: boolean; providerId: PlaylistProvid
   applyAppWindowIcon(window);
   if (options.providerId === "youtube") {
     attachYouTubeWindowPrivacy(window);
+  } else {
+    keepOnPage(window);
   }
+  // A crashed page stays silent forever, so do not keep it around as if it were ready.
+  window.webContents.once("render-process-gone", () => window.destroy());
 
   return window;
+}
+
+/** The app's own pages never lead anywhere else. */
+function keepOnPage({ webContents }: BrowserWindow): void {
+  webContents.on("will-navigate", (event) => event.preventDefault());
+  webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 }
 
 function closePlayerWindow(): void {
@@ -1181,7 +1295,7 @@ function formatYouTubePrivacyStatus(status: YouTubePrivacyStatus): string {
 
 async function waitForYouTubePrivacy(): Promise<void> {
   youtubePrivacyReady ??= configureYouTubeSessionPrivacy();
-  await youtubePrivacyReady;
+  await withTimeout(youtubePrivacyReady, YOUTUBE_PRIVACY_WAIT_MS, "The filter lists are slow").catch(() => undefined);
 }
 
 async function waitForProviderPrivacy(providerId: PlaylistProviderId): Promise<void> {

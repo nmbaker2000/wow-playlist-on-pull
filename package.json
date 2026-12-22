@@ -26,6 +26,8 @@
     "smoke:sources": "npm run build && electron scripts/smoke-music-sources.cjs",
     "smoke:youtube": "npm run build && electron scripts/smoke-youtube-playback.cjs",
     "smoke:night": "npm run build && electron scripts/smoke-raid-night.cjs",
+    "smoke:long": "npm run build && electron scripts/smoke-long-night.cjs",
+    "smoke:trouble": "npm run build && electron scripts/smoke-trouble.cjs",
     "smoke:pulls": "npm run build && electron scripts/smoke-pulls.cjs",
     "screenshots:readme": "npm run build && electron scripts/capture-readme-screenshots.cjs"
   },

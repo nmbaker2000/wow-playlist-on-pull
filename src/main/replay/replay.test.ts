@@ -50,6 +50,23 @@ test("replay keeps the recorded timing", async (t) => {
   assert.ok(took >= 290 && took < 1_500, `took ${took} ms`);
 });
 
+test("a log that disappears for a moment does not play the whole night again", async (t) => {
+  const { folder, events, start } = setUp(t);
+  const log = path.join(folder, OLD_LOG);
+  writeFileSync(log, toText(new MadeUpLog().pull(ULATEK, 1_000)));
+  await start(log);
+  await sleep(100);
+
+  renameSync(log, path.join(folder, "away.txt"));
+  await sleep(200);
+  renameSync(path.join(folder, "away.txt"), log);
+  await sleep(200);
+  assert.deepEqual(events, []);
+  appendFileSync(log, toText(new MadeUpLog().start(SSZORAK)));
+  await waitFor(() => events.length === 1);
+  assert.deepEqual(events, ["pull-started Sszorak"]);
+});
+
 test("moves to the log of a new session and ends the pull that was cut off", async (t) => {
   const { folder, events, start } = setUp(t);
   const oldLog = path.join(folder, OLD_LOG);

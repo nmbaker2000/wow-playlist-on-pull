@@ -128,6 +128,8 @@ These run the real app with made-up combat logs.
 - `npm run smoke:raid` plays raids to it: kills, wipes, a missing end, a new log file and an archived one.
 - `npm run smoke:night` turns every feature on at once and checks which songs can be heard.
 - `npm run smoke:pulls` checks what the player does on wipes, kills and quick repulls. It takes about three minutes.
+- `npm run smoke:trouble` breaks things around the app: crashed pages, missing songs, a dead radio connection, a lost log folder and damaged settings.
+- `npm run smoke:long` plays a night with a very large log and watches speed and memory.
 - `npm run smoke:sources` uses stand-ins for a radio station and Spotify.
 
 Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube, local media, music apps, and radio or audio links. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.

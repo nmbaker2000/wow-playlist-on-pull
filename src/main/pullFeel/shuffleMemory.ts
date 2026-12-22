@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { writeJsonFile } from "./jsonFile";
+import { writeJsonFile } from "../jsonFile";
 
 const MAX_REMEMBERED_SONGS = 5_000;
 

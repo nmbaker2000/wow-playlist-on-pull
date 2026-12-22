@@ -54,7 +54,8 @@ export class CombatLogTailer extends EventEmitter {
   private grewSinceScan = false;
   private lastGrowthAt = Date.now();
   private isQuiet = false;
-  private lastErrorMessage: string | null = null;
+  /** The last problem reported by each kind of work, so that one working does not make the other repeat itself. */
+  private readonly lastErrors = { read: "", scan: "" };
 
   constructor(
     private logPath: string,
@@ -114,9 +115,9 @@ export class CombatLogTailer extends EventEmitter {
         this.hasPendingRead = false;
         await this.readNewBytes();
       }
-      this.lastErrorMessage = null;
+      this.lastErrors.read = "";
     } catch (error) {
-      this.reportError(error);
+      this.reportError("read", error);
     } finally {
       this.isReading = false;
     }
@@ -129,8 +130,8 @@ export class CombatLogTailer extends EventEmitter {
       file = await fsPromises.open(this.logPath, "r");
     } catch (error) {
       // The log was archived, or the game has not made it yet. The folder scan finds the next one.
+      // Keep the place, so a log that comes back does not play the whole night again.
       if (isMissingFileError(error)) {
-        this.startAt(0);
         return;
       }
       throw error;
@@ -179,6 +180,7 @@ export class CombatLogTailer extends EventEmitter {
     this.isScanning = true;
     try {
       const sizes = await this.readLogSizes();
+      this.lastErrors.scan = "";
       const isCurrentLogActive = this.grewSinceScan;
       this.grewSinceScan = false;
       if (isCurrentLogActive || this.isReading || this.isStopped) {
@@ -198,7 +200,7 @@ export class CombatLogTailer extends EventEmitter {
       }
       this.knownLogSizes = sizes;
     } catch (error) {
-      this.reportError(error);
+      this.reportError("scan", error);
     } finally {
       this.isScanning = false;
     }
@@ -211,7 +213,8 @@ export class CombatLogTailer extends EventEmitter {
   private async readLogSizes(): Promise<Map<string, number>> {
     const sizes = new Map<string, number>();
     for (const logPath of await this.listLogs()) {
-      const size = await getFileSize(logPath);
+      // One log that another app has locked must not hide a new one.
+      const size = await getFileSize(logPath).catch(() => this.knownLogSizes.get(logPath) ?? null);
       if (size !== null) {
         sizes.set(logPath, size);
       }
@@ -247,13 +250,13 @@ export class CombatLogTailer extends EventEmitter {
     }
   }
 
-  /** Reads happen many times a second, so the same problem is only sent once until a read works again. */
-  private reportError(error: unknown): void {
+  /** Reads happen many times a second, so the same problem is only sent once until that work succeeds again. */
+  private reportError(work: "read" | "scan", error: unknown): void {
     const nextError = error instanceof Error ? error : new Error(String(error));
-    if (this.isStopped || nextError.message === this.lastErrorMessage) {
+    if (this.isStopped || nextError.message === this.lastErrors[work]) {
       return;
     }
-    this.lastErrorMessage = nextError.message;
+    this.lastErrors[work] = nextError.message;
     this.emit("error", nextError);
   }
 
@@ -310,6 +313,6 @@ function isCompleteCombatLogEvent(line: string): boolean {
 
   return (
     (parsed.eventName === "ENCOUNTER_START" && parsed.fields.length >= 5) ||
-    (parsed.eventName === "ENCOUNTER_END" && parsed.fields.length >= 5)
+    (parsed.eventName === "ENCOUNTER_END" && /^[01]$/.test(parsed.fields[4] ?? ""))
   );
 }

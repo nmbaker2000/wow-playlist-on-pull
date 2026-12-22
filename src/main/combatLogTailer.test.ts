@@ -73,3 +73,18 @@ test("tailer coalesces overlapping file change reads", async () => {
   assert.equal(maxActiveReads, 1);
   assert.equal(readCount, 2);
 });
+
+test("tailer waits for the result when a write stops just before it", () => {
+  const tailer = new CombatLogTailer("unused");
+  const testable = tailer as unknown as TestableCombatLogTailer;
+  const lines: string[] = [];
+  tailer.on("line", (line: string) => {
+    lines.push(line);
+  });
+
+  testable.emitCompleteLines('5/7 21:38:01.456  ENCOUNTER_END,3134,"Big Boss",16,20,');
+  testable.emitBufferedCombatLogEvent();
+  assert.deepEqual(lines, []);
+  testable.emitCompleteLines("1,90000\r\n");
+  assert.deepEqual(lines, ['5/7 21:38:01.456  ENCOUNTER_END,3134,"Big Boss",16,20,1,90000']);
+});

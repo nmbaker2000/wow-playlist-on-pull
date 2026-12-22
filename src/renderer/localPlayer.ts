@@ -40,6 +40,10 @@ let playlistTitle = "";
 let reconnectTimer: number | undefined;
 
 const STREAM_RETRY_MS = 2_000;
+/** A lost connection often gives no error: the station just goes quiet. */
+const STREAM_SILENCE_MS = 12_000;
+let lastStationTime = 0;
+let stationSilentSince = Date.now();
 let output: { context: AudioContext; gain: GainNode } | null = null;
 let failedInARow = 0;
 /** Music should be on, even if a broken song is in the way right now. */
@@ -225,6 +229,20 @@ function rejoinStation(): void {
     play();
   }, STREAM_RETRY_MS);
 }
+
+/** Joins a station again when it stopped sending without saying so. */
+function checkStation(): void {
+  if (!audio || audio.paused || !isLive() || audio.currentTime !== lastStationTime) {
+    lastStationTime = audio?.currentTime ?? 0;
+    stationSilentSince = Date.now();
+    return;
+  }
+  if (Date.now() - stationSilentSince >= STREAM_SILENCE_MS) {
+    stationSilentSince = Date.now();
+    rejoinStation();
+  }
+}
+window.setInterval(checkStation, 1_000);
 
 const isLive = () => Boolean(queue[currentIndex]?.live);
 audio?.addEventListener("ended", () => (isLive() ? rejoinStation() : playNextTrack()));

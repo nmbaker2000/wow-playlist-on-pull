@@ -1,5 +1,5 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { readFile, rename } from "node:fs/promises";
+import { retryWhileBusy, writeJsonFile } from "../jsonFile";
 import type { RaidPull, RaidSong } from "./raidPull";
 
 export interface RaidHistory {
@@ -35,7 +35,7 @@ export class RaidHistoryStore {
   private async readFromDisk(): Promise<RaidHistory> {
     let text: string;
     try {
-      text = await readFile(this.filePath, "utf8");
+      text = await retryWhileBusy(() => readFile(this.filePath, "utf8"));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
         return { guildName: "", pulls: [] };
@@ -54,10 +54,7 @@ export class RaidHistoryStore {
   }
 
   private async writeToDisk(history: RaidHistory): Promise<void> {
-    await mkdir(path.dirname(this.filePath), { recursive: true });
-    const temporaryPath = `${this.filePath}.tmp`;
-    await writeFile(temporaryPath, `${JSON.stringify({ version: 1, ...history })}\n`, "utf8");
-    await rename(temporaryPath, this.filePath);
+    await writeJsonFile(this.filePath, { version: 1, ...history });
   }
 }
 

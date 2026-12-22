@@ -32,3 +32,37 @@ test("settings written to disk no longer include legacy local media volume", () 
   assert.equal(json.playbackVolume, 0.42);
   assert.equal("localMediaVolume" in json, false);
 });
+
+test("a setlist saved by version 1.0.6 is kept", () => {
+  const selection = {
+    providerId: "youtube" as const,
+    playlistUrlOrId: "PLulatek",
+    source: "manual" as const,
+    shuffleEnabled: true
+  };
+  const saved = {
+    logPath: "C:\\Logs\\WoWCombatLog-121526_190000.txt",
+    theme: "light" as const,
+    defaultPlaylist: { providerId: "youtube" as const, playlistUrlOrId: "PLulatek", selection },
+    playlistRules: [
+      {
+        id: "rule-1",
+        label: "Ula'tek",
+        providerId: "youtube" as const,
+        playlistUrlOrId: "PLulatek",
+        selection,
+        encounterId: "3492",
+        encounterName: "Ula'tek",
+        isDefault: false
+      }
+    ],
+    seenEncounters: [{ encounterId: "3492", encounterName: "Ula'tek", difficultyId: 16, groupSize: 20 }],
+    preloadEnabled: false,
+    playbackVolume: 0.37
+  };
+
+  const { pullFeel, fightMoments, ...kept } = createSettingsJsonForDisk(migrateRawSettings(saved));
+  assert.deepEqual(kept, saved);
+  assert.equal(pullFeel.ending, "record");
+  assert.equal(fightMoments.kill.selection.playlistUrlOrId, "");
+});
