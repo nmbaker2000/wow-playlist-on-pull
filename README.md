@@ -40,7 +40,8 @@ Then open WoW Pull Playlist and:
 2. In **Setlist**, pick a default song.
 3. Optionally give a boss its own song. Every live Midnight raid boss is on the setlist.
 4. Optionally pick songs for a boss kill and a wipe in **Moments**.
-5. Click **Start listening** before the pull.
+5. Optionally pick songs for Mythic+ in **Keys**.
+6. Click **Start listening** before the pull.
 
 After the raid, **Recap** shows the night: pulls, wipes and kills for each boss, the song that was playing on each kill, and an image to share with your guild.
 
@@ -103,6 +104,25 @@ After a wipe the app shows how much health the boss had left. That needs Advance
 
 Songs cannot follow Bloodlust or boss health. The game writes the start and end of a fight to its log at once, but holds most other lines back until later, so that programs cannot react to a fight while it is going on.
 
+## Keys
+
+![Songs for a Mythic+ key](docs/images/keys.png)
+
+Music for Mythic+, separate from the raid songs. Nothing plays in a key until you pick a song here.
+
+- **The run** plays from the start of the key to its end. Each dungeon can have its own.
+- **Every boss** interrupts the run, which then carries on from where it was. Each boss can have its own song.
+- **In time** and **Over time** play when the key is finished, depending on the timer.
+
+**Rehearse** plays a made-up key in half a minute, so you can hear your songs without the game.
+
+Limits:
+
+- The game does not log that a key was abandoned. The song ends when you have been out of the dungeon for ten minutes, on a raid pull, or when you click **Stop song**. The log can also be minutes late to say that you left.
+- The song starts with the countdown, about ten seconds before the timer.
+- Key songs cannot use a music app.
+- The dungeons are those of Midnight season 2. In other dungeons the general songs still play, but the app does not know the timer, so no finish song plays.
+
 ## Developing
 
 Use Node.js 22.12 or newer.
@@ -127,12 +147,15 @@ These run the real app with made-up combat logs.
 
 - `npm run smoke:raid` plays raids to it: kills, wipes, a missing end, a new log file and an archived one.
 - `npm run smoke:night` turns every feature on at once and checks which songs can be heard.
+- `npm run smoke:keys` plays Mythic+ keys to it, with the lines of each fight held back until its end, as the game does.
 - `npm run smoke:pulls` checks what the player does on wipes, kills and quick repulls. It takes about three minutes.
 - `npm run smoke:sources` uses stand-ins for a radio station and Spotify.
 
 Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube, local media, music apps, and radio or audio links. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
 
 Moments start in `src/main/fightMusic.ts`: `fightTracker.ts` reads the log, `fightDirector.ts` picks the song and `momentPlayer.ts` plays it.
+
+Mythic+ is under `src/main/keys`. Update `dungeons.ts` when a new season starts.
 
 To regenerate the README and instructions screenshots after UI changes:
 

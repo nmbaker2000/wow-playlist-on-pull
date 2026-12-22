@@ -38,7 +38,7 @@ export function createRehearsal(outcome: FightOutcome, startAt: number): Rehears
   return lines.sort((left, right) => left.atMs - right.atMs);
 }
 
-function formatLogTime(time: number): string {
+export function formatLogTime(time: number): string {
   const date = new Date(time);
   const pad = (value: number, length = 2) => String(value).padStart(length, "0");
   return (

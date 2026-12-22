@@ -49,3 +49,7 @@ jobs:
       - name: Check wipes, kills and quick repulls
         timeout-minutes: 6
         run: npm run smoke:pulls
+
+      - name: Play Mythic+ keys to the app
+        timeout-minutes: 5
+        run: npm run smoke:keys
