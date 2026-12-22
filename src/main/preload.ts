@@ -1,12 +1,32 @@
 import { contextBridge, ipcRenderer } from "electron";
+import type { FightMomentId, FightMoments } from "./fightMoments";
+import type { FightMusicState } from "./fightMusic";
+import type { FightOutcome } from "./fightTracker";
 import type { PlayerStatus } from "./playerLifecycle";
 import type { PullEvent } from "./pullDetector";
 import type { PlaylistProviderAccountActionId, PlaylistProviderId } from "./playlistProviders";
-import type { LocalMediaSelection } from "./playlistProviders";
+import type { LocalMediaSelection, PlaylistSelection } from "./playlistProviders";
 import type { ProviderPlaylistOption, YouTubeLibraryState } from "./playlistProviders";
 import type { PlaylistRule, PlaylistRuleSettings } from "./playlistRules";
 import type { CombatLogCandidate } from "./combatLogDiscovery";
 import type { YouTubePrivacyStatus } from "./youtubeSessionPrivacy";
+import type { PullFeel } from "./pullFeel/pullFeelSettings";
+import type { SongInfo } from "./pullFeel/songLibrary";
+import type { RecapState } from "./recap";
+
+const fightMusic = {
+  get: (): Promise<{ moments: FightMoments; state: FightMusicState }> => ipcRenderer.invoke("fight-music:get"),
+  save: (moments: FightMoments): Promise<void> => ipcRenderer.invoke("fight-music:save", moments),
+  preview: (id: FightMomentId): Promise<void> => ipcRenderer.invoke("fight-music:preview", id),
+  rehearse: (outcome: FightOutcome): Promise<void> => ipcRenderer.invoke("fight-music:rehearse", outcome),
+  stopRehearsal: (): Promise<void> => ipcRenderer.invoke("fight-music:stop-rehearsal"),
+  stopSong: (): Promise<void> => ipcRenderer.invoke("fight-music:stop-song"),
+  onState: (callback: (state: FightMusicState) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: FightMusicState) => callback(state);
+    ipcRenderer.on("fight-music:state", listener);
+    return () => ipcRenderer.off("fight-music:state", listener);
+  }
+};
 
 export interface RendererActivityEvent {
   message: string;
@@ -21,6 +41,7 @@ export interface RendererState {
     youtubeOAuthClientSecret: string;
     defaultPlaylist: PlaylistRuleSettings;
     playlistRules: PlaylistRule[];
+    pullFeel: PullFeel;
     seenEncounters: RendererEncounterInfo[];
     preloadEnabled: boolean;
     playbackVolume: number;
@@ -59,7 +80,23 @@ export interface RendererEncounterInfo {
   groupSize?: number;
 }
 
+const recap = {
+  getState: (): Promise<RecapState> => ipcRenderer.invoke("recap:get"),
+  importCombatLogs: (): Promise<number | null> => ipcRenderer.invoke("recap:import"),
+  deleteNight: (nightId: string): Promise<void> => ipcRenderer.invoke("recap:delete-night", nightId),
+  setGuildName: (guildName: string): Promise<void> => ipcRenderer.invoke("recap:set-guild-name", guildName),
+  copyImage: (png: Uint8Array): Promise<void> => ipcRenderer.invoke("recap:copy-image", png),
+  saveImage: (png: Uint8Array, fileName: string): Promise<boolean> =>
+    ipcRenderer.invoke("recap:save-image", png, fileName),
+  onUpdated: (callback: (state: RecapState) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: RecapState) => callback(state);
+    ipcRenderer.on("recap:updated", listener);
+    return () => ipcRenderer.off("recap:updated", listener);
+  }
+};
+
 const api = {
+  recap,
   getState: (): Promise<RendererState> => ipcRenderer.invoke("app:get-state"),
   selectLog: (): Promise<string | null> => ipcRenderer.invoke("app:select-log"),
   selectLocalMedia: (
@@ -75,6 +112,14 @@ const api = {
     preloadEnabled: boolean;
   }): Promise<RendererState["settings"]> => ipcRenderer.invoke("app:save-settings", settings),
   setPlaybackVolume: (volume: number): Promise<number> => ipcRenderer.invoke("app:set-playback-volume", volume),
+  setPullFeel: (feel: PullFeel): Promise<PullFeel> => ipcRenderer.invoke("app:set-pull-feel", feel),
+  listSongs: (localMedia: LocalMediaSelection): Promise<SongInfo[]> =>
+    ipcRenderer.invoke("app:list-songs", localMedia),
+  /** Null goes back to the drop. */
+  setSongStart: (songPath: string, seconds: number | null): Promise<SongInfo> =>
+    ipcRenderer.invoke("app:set-song-start", songPath, seconds),
+  /** Plays a song the way a pull would. */
+  rehearse: (selection: PlaylistSelection): Promise<void> => ipcRenderer.invoke("app:rehearse", selection),
   setTheme: (theme: RendererState["settings"]["theme"]): Promise<RendererState["settings"]["theme"]> =>
     ipcRenderer.invoke("app:set-theme", theme),
   saveOAuthCredentials: (credentials: {
@@ -108,11 +153,26 @@ const api = {
     ipcRenderer.on("app:watch-error", listener);
     return () => ipcRenderer.off("app:watch-error", listener);
   },
+  onLogPath: (callback: (logPath: string) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, logPath: string) => callback(logPath);
+    ipcRenderer.on("app:log-path", listener);
+    return () => ipcRenderer.off("app:log-path", listener);
+  },
   onActivityEvent: (callback: (event: RendererActivityEvent) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, activityEvent: RendererActivityEvent) =>
       callback(activityEvent);
     ipcRenderer.on("app:activity-event", listener);
     return () => ipcRenderer.off("app:activity-event", listener);
+  },
+  onSongUpdated: (callback: (song: SongInfo) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, song: SongInfo) => callback(song);
+    ipcRenderer.on("app:song-updated", listener);
+    return () => ipcRenderer.off("app:song-updated", listener);
+  },
+  onRehearsalEnded: (callback: () => void) => {
+    const listener = () => callback();
+    ipcRenderer.on("app:rehearsal-ended", listener);
+    return () => ipcRenderer.off("app:rehearsal-ended", listener);
   },
   onProviderAccounts: (callback: (accounts: RendererProviderAccount[]) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, accounts: RendererProviderAccount[]) =>
@@ -125,7 +185,8 @@ const api = {
       callback(encounters);
     ipcRenderer.on("app:seen-encounters", listener);
     return () => ipcRenderer.off("app:seen-encounters", listener);
-  }
+  },
+  fightMusic
 };
 
 contextBridge.exposeInMainWorld("wowPullPlaylist", api);

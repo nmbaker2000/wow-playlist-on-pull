@@ -234,6 +234,17 @@ test("a rejected token refresh disconnects the library and asks to reconnect", a
   assert.equal((await library.getState()).connected, false);
 });
 
+test("lost internet does not disconnect the library", async (t) => {
+  const { store } = await createStore(t, expiredToken());
+  const library = new YouTubePlaylistLibrary(store, async () => {
+    throw new TypeError("fetch failed");
+  });
+  library.setClientCredentialsProvider(() => ({ clientId: "client" }));
+
+  await assert.rejects(library.listAccountPlaylists(), /fetch failed/);
+  assert.equal((await library.getState()).connected, true);
+});
+
 test("connect completes the browser sign-in and stores the token", async (t) => {
   const { store } = await createStore(t);
   const { fetchImpl, requests } = createFetch({

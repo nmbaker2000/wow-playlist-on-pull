@@ -2,7 +2,7 @@
 
 WoW Pull Playlist is a Windows desktop app that starts music when a World of Warcraft combat pull begins.
 
-It watches your active combat log, detects raid pull starts, and opens a small player window with either a YouTube cue or local audio queue. It is built for players who want boss-specific pull music without running a browser tab by hand.
+It watches your active combat log, detects raid pull starts, and plays YouTube, your own audio files, internet radio, or a music app such as Spotify or Apple Music. It is built for players who want boss-specific pull music without running a browser tab by hand.
 
 This project is early but usable. Expect rough edges, especially around unsigned Windows builds and YouTube playback behavior.
 
@@ -36,28 +36,72 @@ In World of Warcraft, enable combat logging:
 
 Then open WoW Pull Playlist and:
 
-1. In **Setup**, select the active combat log file. It is usually under `World of Warcraft\_retail_\Logs\WoWCombatLog.txt`.
+1. In **Setup**, select the active combat log file. It is usually under `World of Warcraft\_retail_\Logs` and starts with `WoWCombatLog`. You only do this once: the game starts a new file each session, and the app moves to the newest one in that folder by itself.
 2. In **Setlist**, pick a default song.
 3. Optionally give a boss its own song. Every live Midnight raid boss is on the setlist.
-4. Click **Start listening** before the pull.
+4. Optionally pick songs for a boss kill and a wipe in **Moments**.
+5. Click **Start listening** before the pull.
+
+After the raid, **Recap** shows the night: pulls, wipes and kills for each boss, the song that was playing on each kill, and an image to share with your guild.
+
+![Recap of a raid night](docs/images/raid-recap.png)
 
 Supported playback sources:
 
 - YouTube playlist URLs, playlist IDs, and video URLs.
 - YouTube account playlists after connecting a YouTube Data API OAuth client in Setup.
 - Local audio files or folders with `.mp3`, `.wav`, `.flac`, `.m4a`, `.aac`, `.ogg`, `.oga`, `.opus`, or `.webm` files.
+- Spotify, Apple Music, or whichever music app you used last. See [Music apps](#music-apps).
+- Internet radio (`.pls`, `.m3u`, or the stream itself) and links straight to an audio file. HLS streams (`.m3u8`) do not play.
+
+What happens around a pull:
+
+- The app listens to your own files ahead of time, finds the drop in each song, and starts there. Open a song on the setlist to see its waveform and drag the start somewhere else. A single YouTube video can start at a time you type in.
+- Your own files play at the same loudness, matched to YouTube.
+- On a wipe the record slows to a stop, and on a kill the music fades out. You can change this under **The pull** in **Setup**.
+- Shuffle remembers what it played across wipes and restarts, so the same song does not open two pulls in a row.
+- After a wipe the same boss's song is loaded again right away, so the next pull starts at once.
+- The player opens without taking the keyboard from the game, and can stay hidden.
 
 For YouTube playback without ads, sign in with a YouTube Premium account from the YouTube section in Setup. The app reuses that local browser session for playback.
+
+## Music Apps
+
+**Music app** starts music in an app that is already on your computer and pauses it when the pull ends. It uses the same Windows media controls as the play key on a keyboard, so it needs no developer account, key, or sign-in here.
+
+1. Open Spotify, Apple Music, or another music app, and play something once.
+2. Pause it with your raid music queued up.
+3. In the setlist, open **Default song** or a boss and pick **Music app**.
+
+Spotify can also start a song or album for one boss from its link. Spotify playlist links open without playing, so queue a playlist in Spotify instead. Opening a link may bring Spotify to the front. Resuming the queue does not.
+
+Set the volume in the music app. The volume slider here does not reach it.
+
+The app does not use the Spotify or Apple Music developer APIs. Spotify's [developer policy](https://developer.spotify.com/policy/) does not allow combining Spotify with streams from other services, and playing either service inside this app needs copy protection that Electron does not include.
 
 ## Privacy and Local Data
 
 The app stores settings in Electron's app data folder on your computer. YouTube OAuth client credentials are written separately with Electron `safeStorage` when secure storage is available.
+
+Raid history is kept in `raid-history.json` in the same folder. The app never uploads it. A recap image leaves your computer only if you share it yourself.
 
 The embedded YouTube session is local to the app. It can store normal browser session data such as cookies, cache, and sign-in state so YouTube playback can reuse your account.
 
 The YouTube browser session uses `@ghostery/adblocker-electron` with ads-and-tracking filter lists. The app also blocks unexpected permission prompts, downloads, popups, and top-level navigation outside YouTube or Google sign-in pages.
 
 That protection is best effort. It is not a guarantee that YouTube ads will be removed, and YouTube may interrupt playback when it detects request blocking. YouTube Premium is the supported path for dependable no-ad playback.
+
+## Moments
+
+![Songs for a boss kill and a wipe](docs/images/moments.png)
+
+**Boss kill** and **Wipe** play after the fight, for as long as you choose or until the next pull. Wipes under 15 seconds count as resets and stay quiet. A moment with no song stays silent.
+
+**Rehearse** on the same page plays a made-up fight in 20 seconds, so you can hear your songs without the game.
+
+After a wipe the app shows how much health the boss had left. That needs Advanced Combat Logging, which is in the game under Options, System, Network.
+
+Songs cannot follow Bloodlust or boss health. The game writes the start and end of a fight to its log at once, but holds most other lines back until later, so that programs cannot react to a fight while it is going on.
 
 ## Developing
 
@@ -79,7 +123,18 @@ npm run dist:win
 
 `npm run dist:win` writes the Windows installer to `release/`.
 
-Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube and local media. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
+These run the real app with made-up combat logs.
+
+- `npm run smoke:raid` plays raids to it: kills, wipes, a missing end, a new log file and an archived one.
+- `npm run smoke:night` turns every feature on at once and checks which songs can be heard.
+- `npm run smoke:pulls` checks what the player does on wipes, kills and quick repulls. It takes about three minutes.
+- `npm run smoke:trouble` breaks things around the app: crashed pages, missing songs, a dead radio connection, a lost log folder and damaged settings.
+- `npm run smoke:long` plays a night with a very large log and watches speed and memory.
+- `npm run smoke:sources` uses stand-ins for a radio station and Spotify.
+
+Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube, local media, music apps, and radio or audio links. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
+
+Moments start in `src/main/fightMusic.ts`: `fightTracker.ts` reads the log, `fightDirector.ts` picks the song and `momentPlayer.ts` plays it.
 
 To regenerate the README and instructions screenshots after UI changes:
 

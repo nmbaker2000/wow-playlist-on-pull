@@ -4,6 +4,7 @@ import {
   createDefaultPlaylistRule,
   createManualPlaylistSelection,
   migratePlaylistRuleSettings,
+  normalizePlaylistSelection,
   selectPlaylistRule,
   PlaylistRule
 } from "./playlistRules";
@@ -217,4 +218,21 @@ test("matches a boss name without its title or punctuation, but not a different 
   assert.equal(select("Chimaerus"), "chimaerus");
   assert.equal(select("Chim"), "default");
   assert.equal(select("Rotmire"), "default");
+});
+
+test("keeps music app and radio songs when settings are saved and loaded", () => {
+  const app = normalizePlaylistSelection({
+    providerId: "desktop-app",
+    playlistUrlOrId: "",
+    source: "manual",
+    shuffleEnabled: true,
+    desktopApp: "apple-music"
+  });
+  assert.equal(app.providerId, "desktop-app");
+  assert.equal(app.desktopApp, "apple-music");
+
+  const radio = normalizePlaylistSelection({ providerId: "stream", playlistUrlOrId: " https://radio.test/live " });
+  assert.equal(radio.providerId, "stream");
+  assert.equal(radio.playlistUrlOrId, "https://radio.test/live");
+  assert.equal("desktopApp" in radio, false);
 });

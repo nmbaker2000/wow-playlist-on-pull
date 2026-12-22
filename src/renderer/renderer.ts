@@ -1,8 +1,9 @@
-type PlaylistProviderId = "youtube" | "local";
+type PlaylistProviderId = "youtube" | "local" | "desktop-app" | "stream";
+type DesktopAppId = "spotify" | "apple-music" | "last-used";
 type PlaylistProviderAccountActionId = "youtube-login";
 type PlaylistSelectionSource = "manual" | "account" | "local";
 type AppTheme = "dark" | "light";
-type View = "setlist" | "setup";
+type View = "setlist" | "moments" | "recap" | "setup";
 
 interface PlaylistRule {
   id: string;
@@ -34,6 +35,7 @@ interface PlaylistSelection {
   source: PlaylistSelectionSource;
   shuffleEnabled: boolean;
   localMedia?: LocalMediaSelection;
+  desktopApp?: DesktopAppId;
 }
 
 interface ProviderPlaylistOption {
@@ -113,6 +115,16 @@ interface Cue {
   selection: PlaylistSelection;
 }
 
+/** Changes to a cue row for songs that are not for a boss. */
+interface CueRowOptions {
+  emptyText: string;
+  /** Shown above the song choice. */
+  intro: HTMLElement[];
+  actions: HTMLElement[];
+  onChange: () => void;
+  onClear: () => void;
+}
+
 const stageTitle = getElement<HTMLElement>("#stageTitle");
 const stageCopy = getElement<HTMLElement>("#stageCopy");
 const listenButton = getElement<HTMLButtonElement>("#listen");
@@ -140,6 +152,11 @@ const eventList = getElement<HTMLUListElement>("#eventList");
 
 const DEFAULT_CUE_ID = "default";
 const SAVE_DELAY_MS = 400;
+const DESKTOP_APPS: Record<DesktopAppId, string> = {
+  spotify: "Spotify",
+  "apple-music": "Apple Music",
+  "last-used": "Whichever app played last"
+};
 
 let isWatching = false;
 let livePull: EncounterInfo | null = null;
@@ -243,6 +260,7 @@ async function bootstrap(): Promise<void> {
   playbackVolumeInput.value = String(Math.round(normalizeVolume(settings.playbackVolume) * 100));
   updatePlaybackVolumeValue();
   preloadEnabledInput.checked = settings.preloadEnabled;
+  setUpPullFeel(settings.pullFeel, showError);
   renderProviderAccounts(state.providerAccounts);
   renderSetlist();
   updateStage();
@@ -252,6 +270,7 @@ async function bootstrap(): Promise<void> {
   });
   listenButton.addEventListener("click", () => void takeNextStep());
   testButton.addEventListener("click", () => void testPlaylist());
+  testButton.dataset.rehearse = DEFAULT_CUE_ID;
   playbackVolumeInput.addEventListener("input", changePlaybackVolume);
   addEncounterButton.addEventListener("click", addBoss);
   selectLogButton.addEventListener("click", () => void selectLog());
@@ -290,6 +309,7 @@ async function bootstrap(): Promise<void> {
   window.wowPullPlaylist.onWatchError((message) => {
     setStatus(`Combat log problem: ${message}`);
   });
+  window.wowPullPlaylist.onLogPath(setLogPath);
   window.wowPullPlaylist.onProviderAccounts((accounts) => {
     renderProviderAccounts(accounts);
     reconcileProviderSignInStatus(accounts);
@@ -303,6 +323,7 @@ async function bootstrap(): Promise<void> {
     }
   });
 
+  await loadMoments();
   await refreshConnectedPlaylistLibraries(state.providerAccounts);
 }
 
@@ -315,6 +336,7 @@ function getElement<T extends Element>(selector: string): T {
 }
 
 function showView(view: View): void {
+  document.body.dataset.view = view;
   viewButtons.forEach((button) => {
     if (button.dataset.view === view) {
       button.setAttribute("aria-current", "page");
@@ -377,6 +399,7 @@ function updateStage(): void {
   setlist.querySelectorAll<HTMLElement>(".cue").forEach((row) => {
     row.dataset.playing = String(row.dataset.cueId === liveId);
   });
+  updateFightStage();
 }
 
 /** The boss cue that the main process picks for the current pull: by ID first, then by name. */
@@ -420,8 +443,7 @@ async function stopWatching(): Promise<void> {
 async function testPlaylist(): Promise<void> {
   try {
     await saveSettings();
-    setStatus(`Testing ${getSongName(defaultCue.selection)}`);
-    await window.wowPullPlaylist.testPlaylist();
+    await toggleRehearsal(DEFAULT_CUE_ID, defaultCue.selection);
   } catch (error) {
     showError(error);
   }
@@ -475,6 +497,10 @@ function createCue(input: Partial<Cue>): Cue {
 }
 
 function createEmptySelection(providerId: PlaylistProviderId, shuffleEnabled: boolean): PlaylistSelection {
+  if (providerId === "desktop-app") {
+    return { ...createManualSelection(providerId, "", shuffleEnabled), desktopApp: "spotify" };
+  }
+
   return providerId === "local"
     ? createLocalMediaSelection({ filePaths: [], folderPaths: [] }, shuffleEnabled)
     : createManualSelection(providerId, "", shuffleEnabled);
@@ -568,7 +594,7 @@ function createRaidSection(name: string, season: string, cues: Cue[]): HTMLEleme
     item.textContent = text;
     heading.append(item);
   }
-  section.append(heading, ...cues.map(createCueRow));
+  section.append(heading, ...cues.map((cue) => createCueRow(cue)));
   return section;
 }
 
@@ -587,7 +613,7 @@ function addBoss(): void {
   openCue(cue.id);
 }
 
-function createCueRow(cue: Cue): HTMLElement {
+function createCueRow(cue: Cue, options?: CueRowOptions): HTMLElement {
   const row = document.createElement("div");
   row.className = "cue";
   row.dataset.cueId = cue.id;
@@ -610,15 +636,19 @@ function createCueRow(cue: Cue): HTMLElement {
     row.dataset.empty = String(isEmpty);
     song.textContent = !isEmpty
       ? `${getSongName(cue.selection)}${cue.selection.shuffleEnabled ? ", shuffled" : ""}`
-      : cue === defaultCue ? "Pick a song" : "Default";
+      : options?.emptyText ?? (cue === defaultCue ? "Pick a song" : "Default");
   };
   updateLine();
 
   const editor = createCueEditor(cue, () => {
     updateLine();
+    if (options) {
+      options.onChange();
+      return;
+    }
     updateStage();
     scheduleSave();
-  });
+  }, options);
   const showEditor = (isOpen: boolean) => {
     editor.hidden = !isOpen;
     line.setAttribute("aria-expanded", String(isOpen));
@@ -634,7 +664,7 @@ function createCueRow(cue: Cue): HTMLElement {
   return row;
 }
 
-function createCueEditor(cue: Cue, onChange: () => void): HTMLElement {
+function createCueEditor(cue: Cue, onChange: () => void, options?: CueRowOptions): HTMLElement {
   const editor = document.createElement("div");
   editor.className = "cue-editor";
 
@@ -664,7 +694,8 @@ function createCueEditor(cue: Cue, onChange: () => void): HTMLElement {
   fields.className = "cue-fields";
   const selectionsByProvider = new Map<PlaylistProviderId, PlaylistSelection>();
 
-  for (const provider of providers) {
+  // A moment plays while the pull song waits, and a music app can only do one of the two.
+  for (const provider of providers.filter((item) => !options || item.id !== "desktop-app")) {
     const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = "radio";
@@ -700,21 +731,29 @@ function createCueEditor(cue: Cue, onChange: () => void): HTMLElement {
   foot.append(shuffleLabel);
 
   if (cue !== defaultCue) {
-    foot.append(
+    const actions = document.createElement("div");
+    actions.className = "cue-actions";
+    actions.append(
+      ...(options?.actions ?? [createRehearseButton(cue.id, "Test song", () => cue.selection, showError)]),
       createButton(cue.listed || cue.seen ? "Clear song" : "Remove boss", () => {
         if (cue.listed || cue.seen) {
           cue.selection = createEmptySelection(cue.selection.providerId, false);
         } else {
           bossCues = bossCues.filter((item) => item !== cue);
         }
+        if (options) {
+          options.onClear();
+          return;
+        }
         renderSetlist();
         updateStage();
         scheduleSave();
       })
     );
+    foot.append(actions);
   }
 
-  editor.append(source, fields, foot);
+  editor.append(...(options?.intro ?? []), source, fields, foot);
   return editor;
 }
 
@@ -726,7 +765,9 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
     const nameInput = createInput("", cue.selection.playlistTitle ?? "");
     nameInput.maxLength = 80;
     const nameLabel = createLabel("Playlist name", nameInput);
+    const songs = createSongList(() => getLocalMedia(cue.selection), showError);
     const updateFields = () => {
+      songs.refresh();
       summary.textContent = getLocalMediaSummary(getLocalMedia(cue.selection));
       nameInput.placeholder = getLocalMediaName(getLocalMedia(cue.selection));
       nameLabel.hidden = !hasConfiguredPlaylistSelection(cue.selection);
@@ -764,7 +805,26 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
         setLocalMedia({ filePaths: [], folderPaths: [] });
       })
     );
-    fields.append(summary, buttons, nameLabel);
+    fields.append(summary, buttons, songs.element, nameLabel);
+    return;
+  }
+
+  if (cue.selection.providerId === "desktop-app") {
+    renderDesktopAppFields(fields, cue, onChange);
+    return;
+  }
+
+  if (cue.selection.providerId === "stream") {
+    const link = createInput("https://", cue.selection.playlistUrlOrId);
+    link.addEventListener("input", () => {
+      cue.selection = { ...cue.selection, playlistUrlOrId: link.value.trim() };
+      onChange();
+    });
+    fields.append(
+      createLabel("Stream or audio link", link),
+      createSongNameField(cue, onChange),
+      createHint("Internet radio (.pls, .m3u or the stream itself), or a link straight to an audio file.")
+    );
     return;
   }
 
@@ -812,7 +872,63 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
     });
     fields.append(createLabel("From your playlists", picker));
   }
-  fields.append(linkLabel);
+  fields.append(linkLabel, createStartAtField(linkInput, linkLabel, useLink));
+}
+
+function renderDesktopAppFields(fields: HTMLElement, cue: Cue, onChange: () => void): void {
+  const picker = document.createElement("select");
+  for (const [id, name] of Object.entries(DESKTOP_APPS)) {
+    picker.append(new Option(name, id));
+  }
+  picker.value = cue.selection.desktopApp ?? "spotify";
+
+  const link = createInput("Leave empty to play what is queued in Spotify", cue.selection.playlistUrlOrId);
+  const linkLabel = createLabel("Spotify song or album link", link);
+  const nameLabel = createSongNameField(cue, onChange);
+  const hint = createHint("");
+  const updateFields = () => {
+    const isSpotify = cue.selection.desktopApp === "spotify";
+    const hasLink = isSpotify && Boolean(cue.selection.playlistUrlOrId);
+    linkLabel.hidden = !isSpotify;
+    hint.textContent = hasLink
+      ? "Opens the link in Spotify on the pull and pauses it after. Spotify may come to the front. Set the volume in Spotify."
+      : "Resumes the app on the pull and pauses it after. Queue your music there first, and set the volume there.";
+  };
+  updateFields();
+
+  picker.addEventListener("change", () => {
+    const desktopApp = picker.value as DesktopAppId;
+    cue.selection = {
+      ...cue.selection,
+      desktopApp,
+      playlistUrlOrId: desktopApp === "spotify" ? link.value.trim() : ""
+    };
+    updateFields();
+    onChange();
+  });
+  link.addEventListener("input", () => {
+    cue.selection = { ...cue.selection, playlistUrlOrId: link.value.trim() };
+    updateFields();
+    onChange();
+  });
+  fields.append(createLabel("App", picker), linkLabel, nameLabel, hint);
+}
+
+function createSongNameField(cue: Cue, onChange: () => void): HTMLLabelElement {
+  const input = createInput("Optional", cue.selection.playlistTitle ?? "");
+  input.maxLength = 80;
+  input.addEventListener("input", () => {
+    cue.selection = { ...cue.selection, playlistTitle: input.value.trim() || undefined };
+    onChange();
+  });
+  return createLabel("Name on the setlist", input);
+}
+
+function createHint(text: string): HTMLElement {
+  const hint = document.createElement("p");
+  hint.className = "muted";
+  hint.textContent = text;
+  return hint;
 }
 
 function createLabel(text: string, control: HTMLElement): HTMLLabelElement {
@@ -949,12 +1065,16 @@ function hasConfiguredPlaylistSelection(selection: PlaylistSelection): boolean {
     return localMedia.filePaths.length > 0 || localMedia.folderPaths.length > 0;
   }
 
-  return Boolean(selection.playlistUrlOrId || selection.playlistId);
+  return selection.providerId === "desktop-app" || Boolean(selection.playlistUrlOrId || selection.playlistId);
 }
 
 function getSongName(selection: PlaylistSelection): string {
   if (selection.providerId === "local") {
     return selection.playlistTitle || getLocalMediaName(getLocalMedia(selection));
+  }
+  if (selection.providerId === "desktop-app") {
+    const app = DESKTOP_APPS[selection.desktopApp ?? "spotify"];
+    return selection.playlistTitle || (selection.playlistUrlOrId ? `${app} link` : app);
   }
 
   return (
@@ -1205,6 +1325,7 @@ async function refreshProviderPlaylists(providerId: PlaylistProviderId): Promise
     showError(error);
   }
   renderSetlist();
+  renderMoments();
   updateStage();
 }
 

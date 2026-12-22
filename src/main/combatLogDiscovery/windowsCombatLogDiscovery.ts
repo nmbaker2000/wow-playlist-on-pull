@@ -1,5 +1,6 @@
 import path from "node:path";
 import { promises as fsPromises } from "node:fs";
+import { isCombatLogFileName } from "./combatLogFileName";
 import type { CombatLogCandidate, CombatLogDiscoveryProvider } from "./types";
 
 interface FileSystemAccess {
@@ -30,7 +31,6 @@ const DEFAULT_WINDOWS_ROOTS = [
 ];
 
 const CLIENT_FOLDER_PATTERN = /^_(retail|classic|classic_era|ptr|beta)_$/i;
-const COMBAT_LOG_PATTERN = /^WoWCombatLog(?:-\d{6}_\d{6})?\.txt$/i;
 const INSTALL_FOLDER_PATTERN = /^World of Warcraft$/i;
 const INSTALL_CONTAINER_PATTERN = /^(Games|Battle\.?net|Blizzard|Blizzard Games|Program Files|Program Files \(x86\))$/i;
 
@@ -146,7 +146,7 @@ export class WindowsCombatLogDiscoveryProvider implements CombatLogDiscoveryProv
 
     const candidates = await Promise.all(
       entries
-        .filter((entry) => !entry.isDirectory() && COMBAT_LOG_PATTERN.test(entry.name))
+        .filter((entry) => !entry.isDirectory() && isCombatLogFileName(entry.name))
         .map((entry) => this.buildLogCandidate(path.join(logsPath, entry.name), clientFolder))
     );
 

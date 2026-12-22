@@ -1,6 +1,8 @@
 import { app, safeStorage } from "electron";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { normalizeFightMoments, type FightMoments } from "./fightMoments";
+import { retryWhileBusy, writeJsonFile } from "./jsonFile";
 import {
   createManualPlaylistSelection,
   migratePlaylistRule,
@@ -8,6 +10,7 @@ import {
   type PlaylistRule,
   type PlaylistRuleSettings
 } from "./playlistRules";
+import { createDefaultPullFeel, normalizePullFeel, type PullFeel } from "./pullFeel/pullFeelSettings";
 
 export interface EncounterInfo {
   encounterId: string;
@@ -23,9 +26,11 @@ export interface AppSettings {
   youtubeOAuthClientSecret: string;
   defaultPlaylist: PlaylistRuleSettings;
   playlistRules: PlaylistRule[];
+  pullFeel: PullFeel;
   seenEncounters: EncounterInfo[];
   preloadEnabled: boolean;
   playbackVolume: number;
+  fightMoments: FightMoments;
 }
 
 type RawAppSettings = Partial<Omit<AppSettings, "playbackVolume">> & {
@@ -47,30 +52,46 @@ export function createDefaultSettings(): AppSettings {
       selection: createManualPlaylistSelection("youtube", "")
     },
     playlistRules: [],
+    pullFeel: createDefaultPullFeel(),
     seenEncounters: [],
     preloadEnabled: true,
-    playbackVolume: 1
+    playbackVolume: 1,
+    fightMoments: normalizeFightMoments(undefined)
   };
 }
 
-export async function loadSettings(): Promise<AppSettings> {
+export interface LoadedSettings {
+  settings: AppSettings;
+  /** Set when the saved settings could not be read. They were moved here, so the next save cannot destroy them. */
+  damagedPath?: string;
+}
+
+export async function loadSettings(): Promise<LoadedSettings> {
+  const settingsPath = getSettingsPath();
+  const credentials = {
+    youtubeOAuthClientId: await readEncryptedValue("youtube-oauth-client-id.enc"),
+    youtubeOAuthClientSecret: await readEncryptedValue("youtube-oauth-client-secret.enc")
+  };
   try {
-    const raw = JSON.parse(await readFile(getSettingsPath(), "utf8")) as RawAppSettings;
-    return migrateRawSettings(raw, {
-      youtubeOAuthClientId: await readEncryptedValue("youtube-oauth-client-id.enc"),
-      youtubeOAuthClientSecret: await readEncryptedValue("youtube-oauth-client-secret.enc")
-    });
-  } catch {
-    return createDefaultSettings();
+    const text = await retryWhileBusy(() => readFile(settingsPath, "utf8"));
+    return { settings: migrateRawSettings(JSON.parse(text) as RawAppSettings, credentials) };
+  } catch (error) {
+    const settings = migrateRawSettings({}, credentials);
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return { settings };
+    }
+
+    const damagedPath = path.join(path.dirname(settingsPath), `settings.damaged-${Date.now()}.json`);
+    await retryWhileBusy(() => rename(settingsPath, damagedPath)).catch(() => undefined);
+    return { settings, damagedPath };
   }
 }
 
 export async function saveSettingsToDisk(settings: AppSettings): Promise<void> {
-  const settingsPath = getSettingsPath();
+  // First, because the setlist must be saved even when secure storage is not available.
+  await writeJsonFile(getSettingsPath(), createSettingsJsonForDisk(settings), 2);
   await writeEncryptedValue("youtube-oauth-client-id.enc", settings.youtubeOAuthClientId, "YouTube OAuth Client ID");
   await writeEncryptedValue("youtube-oauth-client-secret.enc", settings.youtubeOAuthClientSecret, "YouTube OAuth Client Secret");
-  await mkdir(path.dirname(settingsPath), { recursive: true });
-  await writeFile(settingsPath, `${JSON.stringify(createSettingsJsonForDisk(settings), null, 2)}\n`, "utf8");
 }
 
 export function migrateRawSettings(
@@ -89,9 +110,11 @@ export function migrateRawSettings(
     youtubeOAuthClientSecret: encryptedCredentials.youtubeOAuthClientSecret || "",
     defaultPlaylist: migratePlaylistRuleSettings(raw.defaultPlaylist ?? defaults.defaultPlaylist),
     playlistRules: (raw.playlistRules ?? []).map((rule) => migratePlaylistRule(rule)),
+    pullFeel: normalizePullFeel(raw.pullFeel),
     seenEncounters: Array.isArray(raw.seenEncounters) ? raw.seenEncounters : [],
     preloadEnabled: typeof raw.preloadEnabled === "boolean" ? raw.preloadEnabled : true,
-    playbackVolume: normalizePlaybackVolume(volumeSource)
+    playbackVolume: normalizePlaybackVolume(volumeSource),
+    fightMoments: normalizeFightMoments(raw.fightMoments)
   };
 }
 

@@ -10,7 +10,9 @@ Enable combat logging in World of Warcraft:
 /combatlog
 ```
 
-Open WoW Pull Playlist. The big button on the left always does the next thing you need: it takes you to **Setup** to choose the active `WoWCombatLog.txt`, then to the default song, then becomes **Start listening**. Click it before the next boss pull.
+Open WoW Pull Playlist. The big button on the left always does the next thing you need: it takes you to **Setup** to choose your combat log (a file that starts with `WoWCombatLog`), then to the default song, then becomes **Start listening**. Click it before the next boss pull.
+
+You only choose the combat log once. The game starts a new file each session, and the app moves to the newest one in the same folder by itself, even if the old one was archived.
 
 The record shows the state at a glance: grey light when the app is off, red light and the needle ready when it is listening, and turning under bright red light while a pull is playing.
 
@@ -18,7 +20,9 @@ The record shows the state at a glance: grey light when the app is off, red ligh
 
 ## 2. Choose Where Music Comes From
 
-Every song on the setlist can come from YouTube or your own files. You can use manual YouTube URLs without OAuth, connect a YouTube playlist library to choose account playlists, or use local media files and folders.
+Every song on the setlist can come from YouTube, your own files, a music app such as Spotify or Apple Music, or a radio or audio link. You can use manual YouTube URLs without OAuth, connect a YouTube playlist library to choose account playlists, or use local media files and folders.
+
+For a music app, play something in it once and pause it with your raid music queued. The pull resumes it and the end of the pull pauses it.
 
 For dependable ad-free YouTube playback, sign in with a YouTube Premium account under **YouTube** in **Setup**.
 
@@ -30,6 +34,20 @@ Click a boss on the **Setlist** to pick its song. Every live Midnight raid boss 
 
 ![Choosing a song for a boss](images/boss-cues.png)
 
+Each of your own files shows a waveform once the app has listened to it. The red line is where the song starts on a pull, which is the drop unless you drag it. **Reset** goes back to the drop, and **Test** plays the song the way a pull would. Press the same button again to hear how it ends.
+
 ## 4. Start The Pull
 
-Leave the app listening during the raid. When the app sees a pull start in the combat log, it opens the player window and starts the matching song. Use **Test song** before raid to check the default song and the volume.
+Leave the app listening during the raid. When the app sees a pull start in the combat log, it opens the player window and starts the matching song. Use **Test song** before raid to check the default song and the volume, or on a boss to check its own song.
+
+Under **The pull** in **Setup** you can turn off starting at the drop, choose how the music ends, and keep the player window hidden.
+
+## 5. Look Back At The Night
+
+Every pull you listen for is saved on your computer and shown under **Recap**. The record on the left becomes the night: each band is one pull, from the rim inwards, as wide as the pull was long. Red bands are kills. Point at a bar next to a boss to light up its band.
+
+**Copy image** puts a picture of the night on the clipboard, ready to paste into Discord. **Save image** writes it to a file. Fill in your guild's name to put it on the record's label.
+
+**Read past combat logs** fills in raids from before you had the app. You can choose several log files at once, and pulls that are already saved are skipped. A combat log does not know what music was playing, so those pulls have no song.
+
+![Recap of a raid night](images/raid-recap.png)

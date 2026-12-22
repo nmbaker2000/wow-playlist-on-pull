@@ -76,6 +76,8 @@ export interface YouTubeOAuthClientCredentials {
   clientSecret?: string;
 }
 
+class RevokedTokenError extends Error {}
+
 export class YouTubeOAuthTokenStore {
   private tokenPath?: string;
 
@@ -215,6 +217,10 @@ export class YouTubePlaylistLibrary {
       });
       return refreshed.accessToken;
     } catch (error) {
+      // Only Google can end the connection. Lost internet must not.
+      if (!(error instanceof RevokedTokenError)) {
+        throw error;
+      }
       await this.tokenStore.clear();
       const detail = error instanceof Error ? error.message : String(error);
       throw new Error(`YouTube playlist library needs to be reconnected. ${detail}`);
@@ -419,6 +425,9 @@ async function postTokenRequest(body: URLSearchParams, fetchImpl: typeof fetch):
   });
   const tokenResponse = (await response.json()) as GoogleTokenResponse;
 
+  if (tokenResponse.error === "invalid_grant") {
+    throw new RevokedTokenError(tokenResponse.error_description ?? tokenResponse.error);
+  }
   if (!response.ok || tokenResponse.error) {
     throw new Error(tokenResponse.error_description ?? tokenResponse.error ?? "Google OAuth token request failed.");
   }

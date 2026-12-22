@@ -7,7 +7,35 @@ const rendererHtml = path.join(rootDir, "dist", "renderer", "index.html");
 const outputDir = path.join(rootDir, "docs", "images");
 const preloadPath = path.join(outputDir, "screenshot-preload.cjs");
 
-const mockPreload = `
+/** A made-up raid night, run through the app's own recap code. */
+function createRecapState() {
+  const { groupRaidNights, summarizeHistory } = require(path.join(rootDir, "dist", "main", "recap", "raidNights.js"));
+  const bosses = [
+    ["Nek'zali the Soulcoiler", [70, 250], true, "Casino Heist Jazz"],
+    ["Vashnik the Malignant", [40, 180, 330], true, "Mythic Pull Mix"],
+    ["Ula'tek", [95, 160, 60, 210, 190, 280, 130, 305, 260, 340, 420, 512], true, "Final Boss Burn"]
+  ];
+  let time = new Date(2026, 11, 15, 20).getTime();
+  const pulls = bosses.flatMap(([bossName, lengths, killed, title], bossIndex) =>
+    lengths.map((seconds, index) => {
+      const pull = {
+        encounterId: String(3401 + bossIndex),
+        bossName,
+        difficultyId: 16,
+        startedAt: new Date(time).toISOString(),
+        durationMs: seconds * 1000,
+        killed: killed && index === lengths.length - 1,
+        song: { title }
+      };
+      time += (seconds + 120) * 1000;
+      return pull;
+    })
+  );
+  const nights = groupRaidNights(pulls);
+  return { guildName: "", nights, totals: summarizeHistory(pulls, nights.length) };
+}
+
+const createMockPreload = () => `
 const { contextBridge } = require("electron");
 
 const noop = () => () => undefined;
@@ -91,12 +119,15 @@ const state = {
       { encounterId: "3402", encounterName: "Sszorak", difficultyId: 15, groupSize: 20 },
       { encounterId: "3403", encounterName: "The Twin Fangs", difficultyId: 15, groupSize: 20 }
     ],
+    pullFeel: { startAtDrop: true, evenLoudness: true, ending: "record", hidePlayer: false },
     preloadEnabled: true,
     playbackVolume: 0.72
   },
   providers: [
     { id: "youtube", label: "YouTube" },
-    { id: "local", label: "Local Media" }
+    { id: "local", label: "Local Media" },
+    { id: "desktop-app", label: "Music app" },
+    { id: "stream", label: "Radio or link" }
   ],
   providerAccounts: [
     {
@@ -126,7 +157,11 @@ const state = {
   playerStatus: { state: "ready" }
 };
 
+const emptySong = { providerId: "youtube", playlistUrlOrId: "", source: "manual", shuffleEnabled: false };
+const song = (playlistTitle) => ({ ...emptySong, source: "account", playlistId: "PL-demo", playlistTitle });
+
 contextBridge.exposeInMainWorld("wowPullPlaylist", {
+  recap: { getState: async () => (${JSON.stringify(createRecapState())}), onUpdated: noop },
   getState: async () => state,
   selectLog: async () => state.settings.logPath,
   selectLocalMedia: async (_mode, current) => current,
@@ -141,6 +176,12 @@ contextBridge.exposeInMainWorld("wowPullPlaylist", {
   ],
   saveSettings: async (settings) => Object.assign(state.settings, settings),
   setPlaybackVolume: async (volume) => (state.settings.playbackVolume = volume),
+  setPullFeel: async (feel) => feel,
+  listSongs: async () => [],
+  rehearse: async () => undefined,
+  onLogPath: noop,
+  onSongUpdated: noop,
+  onRehearsalEnded: noop,
   setTheme: async (theme) => (state.settings.theme = theme),
   saveOAuthCredentials: async (credentials) => credentials,
   startWatching: async () => ({ isWatching: true }),
@@ -174,7 +215,18 @@ contextBridge.exposeInMainWorld("wowPullPlaylist", {
     return () => undefined;
   },
   onProviderAccounts: noop,
-  onSeenEncounters: noop
+  onSeenEncounters: noop,
+  fightMusic: {
+    get: async () => ({
+      moments: {
+        kill: { selection: song("Champagne Hour"), seconds: 60 },
+        wipe: { selection: emptySong, seconds: 15 }
+      },
+      state: { phase: "idle", cue: null, outcome: null, rehearsal: false, isPreview: false }
+    }),
+    save: async () => undefined,
+    onState: noop
+  }
 });
 `;
 
@@ -198,7 +250,7 @@ async function click(window, selector) {
 async function main() {
   await fs.access(rendererHtml);
   await fs.mkdir(outputDir, { recursive: true });
-  await fs.writeFile(preloadPath, mockPreload, "utf8");
+  await fs.writeFile(preloadPath, createMockPreload(), "utf8");
 
   const window = new BrowserWindow({
     width: 1180,
@@ -223,8 +275,15 @@ async function main() {
   await click(window, ".raid .cue-line");
   await capture(window, "boss-cues.png");
 
+  await click(window, '[data-view="recap"]');
+  await capture(window, "raid-recap.png");
+
   await click(window, '[data-view="setup"]');
   await capture(window, "playlist-providers.png");
+
+  await click(window, '[data-view="moments"]');
+  await click(window, "#momentList .cue:nth-child(1) .cue-line");
+  await capture(window, "moments.png");
 
   window.destroy();
   await fs.rm(preloadPath, { force: true });

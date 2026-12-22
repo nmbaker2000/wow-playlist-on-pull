@@ -1,4 +1,6 @@
+import { DesktopAppPlaylistProvider } from "./desktopAppProvider";
 import { LocalMediaPlaylistProvider } from "./localMediaProvider";
+import { StreamPlaylistProvider } from "./streamProvider";
 import { YouTubePlaylistProvider } from "./youtubeProvider";
 import { YouTubePlaylistLibrary } from "./youtubeLibrary";
 import type { PlaylistProvider, PlaylistProviderId } from "./types";
@@ -6,7 +8,9 @@ import type { PlaylistProvider, PlaylistProviderId } from "./types";
 export const youtubePlaylistLibrary = new YouTubePlaylistLibrary();
 const providers: PlaylistProvider[] = [
   new YouTubePlaylistProvider(youtubePlaylistLibrary),
-  new LocalMediaPlaylistProvider()
+  new LocalMediaPlaylistProvider(),
+  new DesktopAppPlaylistProvider(),
+  new StreamPlaylistProvider()
 ];
 
 export function getPlaylistProvider(id: PlaylistProviderId): PlaylistProvider {
@@ -42,6 +46,7 @@ export function listPlaylistProviderAccountActions(): Array<
 }
 
 export type {
+  DesktopAppId,
   PlaylistInput,
   LocalMediaSelection,
   PlaylistSelection,
