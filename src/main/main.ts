@@ -25,7 +25,6 @@ import {
 import { FightMusic } from "./fightMusic";
 import { registerFightMusicIpc } from "./fightMusicIpc";
 import { MomentPlayer } from "./momentPlayer";
-import { createHoldScript, createResumeScript } from "./songTransitions";
 import { PullDetector, PullEvent } from "./pullDetector";
 import { applyPlaybackVolumeToWebContents, normalizePlaybackVolume } from "./playerVolume";
 import { RaidRecap } from "./recap";
@@ -113,7 +112,6 @@ let detector = new PullDetector();
 let playerStatus: PlayerStatus = "idle";
 let currentPlaybackUrl: string | null = null;
 let preloadToken = 0;
-let holdMuteTimer: ReturnType<typeof setTimeout> | undefined;
 /** The pull to get ready for. After a wipe that is the same boss again. */
 let expectedPull: PullEvent | undefined;
 /** The song that opens the loaded playlist, remembered by shuffle once a pull plays it. */
@@ -123,7 +121,6 @@ let youtubePrivacyReady: Promise<void> | null = null;
 
 const PLAYER_LOAD_TIMEOUT_MS = 12_000;
 const PLAYER_SETTLE_MS = 2_500;
-const PULL_SONG_FADE_MS = 600;
 /** How long getting ready may wait to find the drop in a new song. */
 const FIND_DROP_WAIT_MS = 15_000;
 const YOUTUBE_LOGIN_URL = "https://www.youtube.com/account";
@@ -152,8 +149,6 @@ const momentPlayer = new MomentPlayer({
 const fightMusic = new FightMusic({
   getMoments: () => settings.fightMoments,
   player: momentPlayer,
-  holdPullSong,
-  resumePullSong,
   startPullSong: startConfiguredPlaylist,
   stopPullSong: (endedPull) =>
     stopConfiguredPlaylist({ rePreload: settings.preloadEnabled && tailer !== null, closeWindow: false, endedPull }),
@@ -545,9 +540,7 @@ function acceptPullEvent(pullEvent: PullEvent): void {
     songLibrary.pause();
     addSeenEncounter(pullEvent);
     sendPullActivity(pullEvent);
-    void startConfiguredPlaylist(pullEvent)
-      .then(() => fightMusic.pullSongStarted())
-      .catch(sendPlayerError);
+    void startConfiguredPlaylist(pullEvent).catch(sendPlayerError);
     return;
   }
 
@@ -733,7 +726,7 @@ async function startConfiguredPlaylist(pullEvent: PullEvent): Promise<void> {
     const token = ++preloadToken;
     const window = ensurePlayerWindow({ show: false, providerId: selection.providerId });
     playerStatus = "playing";
-    window.webContents.setAudioMuted(fightMusic.isHoldingPullSong());
+    window.webContents.setAudioMuted(false);
     rememberOpeningSong(selection);
     await applyPlaybackVolumeToPlayerWindow(settings.playbackVolume, window);
     if (token !== preloadToken) {
@@ -796,7 +789,7 @@ async function loadAndPlay(
 
     const window = createFreshPlayerWindow(selection.providerId);
     window.once("closed", endRehearsal);
-    window.webContents.setAudioMuted(fightMusic.isHoldingPullSong());
+    window.webContents.setAudioMuted(false);
     await loadLocalPlayer(window, songs, selection, false, settings.playbackVolume);
     if (token !== preloadToken) {
       return;
@@ -818,7 +811,7 @@ async function loadAndPlay(
     return;
   }
 
-  window.webContents.setAudioMuted(fightMusic.isHoldingPullSong());
+  window.webContents.setAudioMuted(false);
   await loadPlayerUrl(window, playbackUrl);
   const videoId = await startYouTubePlaylistPageIfNeeded(window, playbackUrl, selection.shuffleEnabled);
   if (token !== preloadToken) {
@@ -914,36 +907,6 @@ async function playPausedSong(window: BrowserWindow, selection: PlaylistRule["se
 
   const playbackUrl = getPlaylistProvider(selection.providerId).buildPlaybackUrl(selection);
   await playPlayerWindow(window, getYouTubeStartSeconds(playbackUrl));
-}
-
-function holdPullSong(): void {
-  void desktopAppPlayer.hold().catch(sendPlayerError);
-  const window = playerWindow;
-  if (!window || window.isDestroyed()) {
-    return;
-  }
-
-  void window.webContents.executeJavaScript(createHoldScript(PULL_SONG_FADE_MS)).catch(() => undefined);
-  // Mute as well, because a song that is still loading would start playing by itself.
-  clearTimeout(holdMuteTimer);
-  holdMuteTimer = setTimeout(() => {
-    if (!window.isDestroyed()) {
-      window.webContents.setAudioMuted(true);
-    }
-  }, PULL_SONG_FADE_MS);
-}
-
-function resumePullSong(): void {
-  void desktopAppPlayer.resume().catch(sendPlayerError);
-  clearTimeout(holdMuteTimer);
-  if (!playerWindow || playerWindow.isDestroyed()) {
-    return;
-  }
-
-  playerWindow.webContents.setAudioMuted(false);
-  void playerWindow.webContents
-    .executeJavaScript(createResumeScript(settings.playbackVolume, PULL_SONG_FADE_MS))
-    .catch(() => undefined);
 }
 
 /** Puts songs in playing order, each with its start and volume. */

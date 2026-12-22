@@ -5,7 +5,6 @@ import { createSettingsJsonForDisk, migrateRawSettings } from "./settingsStore";
 
 test("settings from before moments existed get empty ones", () => {
   const { fightMoments } = migrateRawSettings({});
-  assert.equal(fightMoments.finalPush.healthPercent, 10);
   assert.equal(fightMoments.kill.seconds, 60);
   for (const moment of Object.values(fightMoments)) {
     assert.equal(hasSong(moment.selection), false);
@@ -23,8 +22,8 @@ test("moments survive saving and loading", () => {
 });
 
 test("broken values fall back or are clamped", () => {
-  const moments = normalizeFightMoments({ bloodlust: null, finalPush: { healthPercent: 400 }, wipe: { seconds: "x" } });
-  assert.equal(moments.finalPush.healthPercent, 50);
+  const moments = normalizeFightMoments({ kill: { seconds: 99_999 }, wipe: { seconds: "x" } });
+  assert.equal(moments.kill.seconds, 3600);
   assert.equal(moments.wipe.seconds, 15);
 });
 
@@ -35,4 +34,8 @@ test("a radio link can be a moment, but another music app cannot", () => {
   });
   assert.equal(hasSong(moments.kill.selection), true);
   assert.equal(hasSong(moments.wipe.selection), false);
+});
+
+test("a missing moment gets its defaults", () => {
+  assert.deepEqual(normalizeFightMoments({ kill: null }).kill, normalizeFightMoments({}).kill);
 });

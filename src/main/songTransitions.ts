@@ -2,21 +2,20 @@ import { normalizePlaybackVolume } from "./playerVolume";
 
 /**
  * Scripts that run inside a player window. Each new fade or watch replaces the one before it,
- * so quick changes in a fight cannot leave two of them fighting over the volume.
+ * so quick changes cannot leave two of them fighting over the volume.
  */
 
-/** Fades out and pauses where the song is, so it can carry on later. */
-export function createHoldScript(fadeMs: number): string {
+/** Fades out and pauses. */
+export function createFadeOutScript(fadeMs: number): string {
   return createFadeScript({ from: null, to: 0, fadeMs, before: "", after: "media.pause();" });
 }
 
-/** Carries on from where createHoldScript stopped, unless the song had already ended. */
-export function createResumeScript(volume: number, fadeMs: number): string {
+export function createFadeInScript(volume: number, fadeMs: number): string {
   return createFadeScript({
     from: 0,
     to: normalizePlaybackVolume(volume),
     fadeMs,
-    before: "if (!media.ended) media.play().catch(() => undefined);",
+    before: "media.play().catch(() => undefined);",
     after: ""
   });
 }

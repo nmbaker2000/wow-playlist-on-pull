@@ -39,7 +39,7 @@ Then open WoW Pull Playlist and:
 1. In **Setup**, select the active combat log file. It is usually under `World of Warcraft\_retail_\Logs` and starts with `WoWCombatLog`. You only do this once: the game starts a new file each session, and the app moves to the newest one in that folder by itself.
 2. In **Setlist**, pick a default song.
 3. Optionally give a boss its own song. Every live Midnight raid boss is on the setlist.
-4. Optionally give **Moments** their own songs: Bloodlust, the boss's last few percent, a kill and a wipe.
+4. Optionally pick songs for a boss kill and a wipe in **Moments**.
 5. Click **Start listening** before the pull.
 
 After the raid, **Recap** shows the night: pulls, wipes and kills for each boss, the song that was playing on each kill, and an image to share with your guild.
@@ -93,15 +93,15 @@ That protection is best effort. It is not a guarantee that YouTube ads will be r
 
 ## Moments
 
-![Songs for Bloodlust, the last few percent, a kill and a wipe](docs/images/moments.png)
+![Songs for a boss kill and a wipe](docs/images/moments.png)
 
-- **Bloodlust** plays while Bloodlust, Heroism, Time Warp or any other version is up. Then the pull song carries on from where it was.
-- **Last 10%** plays from the boss health you choose until the fight ends. It needs Advanced Combat Logging, which is in the game under Options, System, Network.
-- **Boss kill** and **Wipe** play after the fight, for as long as you choose or until the next pull. Wipes under 15 seconds count as resets and stay quiet.
+**Boss kill** and **Wipe** play after the fight, for as long as you choose or until the next pull. Wipes under 15 seconds count as resets and stay quiet. A moment with no song stays silent.
 
-A moment with no song changes nothing. **Rehearse** on the same page plays a whole made-up fight in 36 seconds, so you can hear your songs without the game.
+**Rehearse** on the same page plays a made-up fight in 20 seconds, so you can hear your songs without the game.
 
-The game writes its combat log in batches, so a song can start a little after the moment itself.
+After a wipe the app shows how much health the boss had left. That needs Advanced Combat Logging, which is in the game under Options, System, Network.
+
+Songs cannot follow Bloodlust or boss health. The game writes the start and end of a fight to its log at once, but holds most other lines back until later, so that programs cannot react to a fight while it is going on.
 
 ## Sharing A Setlist
 

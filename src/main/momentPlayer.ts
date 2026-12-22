@@ -2,8 +2,8 @@ import type { BrowserWindow } from "electron";
 import { FIGHT_MOMENT_IDS, hasSong, type FightMomentId, type FightMoments } from "./fightMoments";
 import type { PlaylistProviderId, PlaylistSelection } from "./playlistProviders";
 import {
-  createHoldScript,
-  createResumeScript,
+  createFadeOutScript,
+  createFadeInScript,
   createStopWatchScript,
   createWatchEndScript
 } from "./songTransitions";
@@ -29,7 +29,7 @@ const FADE_OUT_MS = 700;
 
 /**
  * Plays moment songs, each in its own hidden window, so a song can be loaded before it is needed.
- * The windows stay hidden because showing one could take the keyboard away from the game mid-fight.
+ * The windows stay hidden because showing one could take the keyboard away from the game.
  */
 export class MomentPlayer {
   private decks = new Map<FightMomentId, Deck>();
@@ -74,7 +74,7 @@ export class MomentPlayer {
       return "stopped";
     }
     deck.window.webContents.setAudioMuted(false);
-    void run(deck.window, createResumeScript(this.host.getVolume(), FADE_IN_MS));
+    void run(deck.window, createFadeInScript(this.host.getVolume(), FADE_IN_MS));
     const ended = await run(deck.window, createWatchEndScript());
     return ended === true && token === this.playToken ? "ended" : "stopped";
   }
@@ -124,7 +124,7 @@ export class MomentPlayer {
 
   private silence(deck: Deck): void {
     void run(deck.window, createStopWatchScript());
-    void run(deck.window, createHoldScript(FADE_OUT_MS)).then((finished) => {
+    void run(deck.window, createFadeOutScript(FADE_OUT_MS)).then((finished) => {
       // False means the same song was started again before the fade was over.
       if (finished === true && !deck.window.isDestroyed()) {
         deck.window.webContents.setAudioMuted(true);

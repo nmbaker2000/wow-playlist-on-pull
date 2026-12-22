@@ -72,10 +72,6 @@ async function runStandInApp() {
 async function runSmokeTest() {
   setTimeout(() => fail(new Error("Smoke test took too long.")), 110_000).unref();
   writeFileSync(songPath, createWav(120));
-  const bloodlustPath = path.join(folder, "bloodlust.wav");
-  const bloodlust = createWav(4);
-  bloodlust.writeUInt32LE(bloodlust.length - 44, 40);
-  writeFileSync(bloodlustPath, bloodlust);
   writeFileSync(logPath, "12/21 20:00:00.000  COMBAT_LOG_VERSION,22,ADVANCED_LOG_ENABLED,1\n");
 
   let listeners = 0;
@@ -183,23 +179,6 @@ async function runSmokeTest() {
       await until(`the music app to pause after the ${attempt} pull`, readStandIn("paused"));
     }
 
-    const bloodlustSong = {
-      providerId: "local", source: "local", playlistUrlOrId: "", shuffleEnabled: false,
-      localMedia: { filePaths: [bloodlustPath], folderPaths: [] }
-    };
-    await main.webContents.executeJavaScript(`(async () => {
-      const { moments } = await window.wowPullPlaylist.fightMusic.get();
-      moments.bloodlust.selection = ${JSON.stringify(bloodlustSong)};
-      await window.wowPullPlaylist.fightMusic.save(moments);
-    })()`);
-    pull("9002", "Spotify Boss");
-    await until("the music app to play before Bloodlust", readStandIn("playing"));
-    const raider = 'Player-1-00000001,"Raider01-Testrealm-US",0x514,0x0';
-    appendFileSync(logPath, `12/21 20:01:30.000  SPELL_AURA_APPLIED,${raider},${raider},2825,"Bloodlust",0x8,BUFF\n`);
-    await until("the music app to pause for Bloodlust", readStandIn("paused"));
-    await until("the music app to go on after the Bloodlust song", readStandIn("playing"));
-    wipe("9002", "Spotify Boss");
-    await until("the music app to pause after the wipe", readStandIn("paused"));
     const readHistory = () => {
       try {
         return JSON.parse(readFileSync(path.join(userData, "raid-history.json"), "utf8")).pulls;
