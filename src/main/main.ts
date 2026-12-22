@@ -4,10 +4,7 @@ import { randomUUID } from "node:crypto";
 import type { LocalMediaSelection } from "./playlistProviders";
 import { getCombatLogDiscoveryProvider } from "./combatLogDiscovery";
 import { CombatLogTailer } from "./combatLogTailer";
-import { FightMusic } from "./fightMusic";
-import { registerFightMusicIpc } from "./fightMusicIpc";
 import { LocalMediaTrack, normalizeLocalMediaSelection, resolveLocalMediaTracks } from "./localMediaResolver";
-import { MomentPlayer } from "./momentPlayer";
 import { choosePlaybackPlan, getPlaybackRoute, PlayerStatus } from "./playerLifecycle";
 import {
   createDefaultPlaylistRule,
@@ -17,9 +14,12 @@ import {
   PlaylistRuleSettings,
   selectPlaylistRule
 } from "./playlistRules";
+import { FightMusic } from "./fightMusic";
+import { registerFightMusicIpc } from "./fightMusicIpc";
+import { MomentPlayer } from "./momentPlayer";
+import { createHoldScript, createResumeScript } from "./songTransitions";
 import { PullDetector, PullEvent } from "./pullDetector";
 import { applyPlaybackVolumeToWebContents, normalizePlaybackVolume } from "./playerVolume";
-import { createHoldScript, createResumeScript } from "./songTransitions";
 import { appIconPath, appId, appName, applyAppWindowIcon } from "./appIdentity";
 import {
   getPlaylistProvider,
@@ -103,6 +103,8 @@ const YOUTUBE_EMBED_REFERRER = "https://www.youtube.com/";
 
 let settings: AppSettings = createDefaultSettings();
 
+const rendererPath = path.join(__dirname, "..", "renderer", "index.html");
+const localPlayerPath = path.join(__dirname, "..", "renderer", "localPlayer.html");
 const momentPlayer = new MomentPlayer({
   createWindow: (providerId) => createPlayerWindow({ show: false, providerId }),
   loadPaused: loadPausedSong,
@@ -133,8 +135,6 @@ registerFightMusicIpc(ipcMain, fightMusic, {
   }
 });
 
-const rendererPath = path.join(__dirname, "..", "renderer", "index.html");
-const localPlayerPath = path.join(__dirname, "..", "renderer", "localPlayer.html");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.setName(appName);
 if (process.platform === "win32") {

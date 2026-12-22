@@ -50,6 +50,16 @@ Supported playback sources:
 
 For YouTube playback without ads, sign in with a YouTube Premium account from the YouTube section in Setup. The app reuses that local browser session for playback.
 
+## Privacy and Local Data
+
+The app stores settings in Electron's app data folder on your computer. YouTube OAuth client credentials are written separately with Electron `safeStorage` when secure storage is available.
+
+The embedded YouTube session is local to the app. It can store normal browser session data such as cookies, cache, and sign-in state so YouTube playback can reuse your account.
+
+The YouTube browser session uses `@ghostery/adblocker-electron` with ads-and-tracking filter lists. The app also blocks unexpected permission prompts, downloads, popups, and top-level navigation outside YouTube or Google sign-in pages.
+
+That protection is best effort. It is not a guarantee that YouTube ads will be removed, and YouTube may interrupt playback when it detects request blocking. YouTube Premium is the supported path for dependable no-ad playback.
+
 ## Moments
 
 ![Songs for Bloodlust, the last few percent, a kill and a wipe](docs/images/moments.png)
@@ -61,16 +71,6 @@ For YouTube playback without ads, sign in with a YouTube Premium account from th
 A moment with no song changes nothing. **Rehearse** on the same page plays a whole made-up fight in 36 seconds, so you can hear your songs without the game.
 
 The game writes its combat log in batches, so a song can start a little after the moment itself.
-
-## Privacy and Local Data
-
-The app stores settings in Electron's app data folder on your computer. YouTube OAuth client credentials are written separately with Electron `safeStorage` when secure storage is available.
-
-The embedded YouTube session is local to the app. It can store normal browser session data such as cookies, cache, and sign-in state so YouTube playback can reuse your account.
-
-The YouTube browser session uses `@ghostery/adblocker-electron` with ads-and-tracking filter lists. The app also blocks unexpected permission prompts, downloads, popups, and top-level navigation outside YouTube or Google sign-in pages.
-
-That protection is best effort. It is not a guarantee that YouTube ads will be removed, and YouTube may interrupt playback when it detects request blocking. YouTube Premium is the supported path for dependable no-ad playback.
 
 ## Developing
 
@@ -92,7 +92,9 @@ npm run dist:win
 
 `npm run dist:win` writes the Windows installer to `release/`.
 
-Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube and local media. Fight-aware music starts in `src/main/fightMusic.ts`: `fightTracker.ts` reads the log, `fightDirector.ts` picks the song and `momentPlayer.ts` plays it. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
+Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube and local media. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
+
+Moments start in `src/main/fightMusic.ts`: `fightTracker.ts` reads the log, `fightDirector.ts` picks the song and `momentPlayer.ts` plays it.
 
 To regenerate the README and instructions screenshots after UI changes:
 

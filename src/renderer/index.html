@@ -6,8 +6,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WoW Pull Playlist</title>
     <link rel="stylesheet" href="./theme.css" />
-    <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./moments.css" />
+    <link rel="stylesheet" href="./styles.css" />
   </head>
   <body data-mood="off">
     <aside class="stage">
@@ -69,20 +69,6 @@
       </nav>
 
       <div id="setlist" data-page="setlist"></div>
-
-      <div data-page="moments" hidden>
-        <p class="page-lead">Give the turning points of a fight their own song.</p>
-        <div id="momentList"></div>
-        <section class="rehearsal">
-          <h2>Rehearse</h2>
-          <p class="muted">Hear a whole boss fight in 36 seconds, with your songs, without the game.</p>
-          <div class="buttons">
-            <button type="button" data-rehearse="kill">Rehearse a kill</button>
-            <button type="button" data-rehearse="wipe">Rehearse a wipe</button>
-          </div>
-          <p id="momentNote" role="status"></p>
-        </section>
-      </div>
 
       <div data-page="setup" hidden>
         <section class="setup-group">
@@ -147,6 +133,20 @@
         <section class="setup-group">
           <h2>Activity</h2>
           <ul id="eventList"></ul>
+        </section>
+      </div>
+
+      <div data-page="moments" hidden>
+        <p class="page-lead">Give the turning points of a fight their own song.</p>
+        <div id="momentList"></div>
+        <section class="rehearsal">
+          <h2>Rehearse</h2>
+          <p class="muted">Hear a whole boss fight in 36 seconds, with your songs, without the game.</p>
+          <div class="buttons">
+            <button type="button" data-rehearse="kill">Rehearse a kill</button>
+            <button type="button" data-rehearse="wipe">Rehearse a wipe</button>
+          </div>
+          <p id="momentNote" role="status"></p>
         </section>
       </div>
     </main>
