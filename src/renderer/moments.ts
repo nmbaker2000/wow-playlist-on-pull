@@ -1,4 +1,4 @@
-/* The Moments page, and what the record shows during a fight. Loads before renderer.ts and shares its helpers. */
+/* The Moments page, and what the record shows during a fight. */
 
 type FightMomentId = "kill" | "wipe";
 type FightMoments = import("../main/fightMoments").FightMoments;
@@ -10,9 +10,9 @@ interface MomentOptions {
   about: string;
 }
 
-const momentList = getMomentElement("#momentList");
-const momentNote = getMomentElement("#momentNote");
-const stopSongButton = getMomentElement("#stopSong") as HTMLButtonElement;
+const momentList = getElement<HTMLElement>("#momentList");
+const momentNote = getElement<HTMLElement>("#momentNote");
+const stopSongButton = getElement<HTMLButtonElement>("#stopSong");
 const rehearseButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-rehearse-fight]"));
 
 const SONG_LENGTH_CHOICES: Array<[seconds: number, text: string]> = [
@@ -54,14 +54,6 @@ async function loadMoments(): Promise<void> {
   moments = loaded.moments;
   showFight(loaded.state);
   renderMoments();
-}
-
-function getMomentElement(selector: string): HTMLElement {
-  const element = document.querySelector<HTMLElement>(selector);
-  if (!element) {
-    throw new Error(`Missing element: ${selector}`);
-  }
-  return element;
 }
 
 /* Page */
