@@ -5,16 +5,15 @@ export interface RehearsalLine {
   line: string;
 }
 
-export const REHEARSAL_BLOODLUST_MS = 10_000;
 export const REHEARSAL_BOSS = "Training Dummy";
 const BOSS_GUID = "Creature-0-3000-2900-1-225983-0000000001";
 const PLAYER = 'Player-1-00000001,"You",0x511,0x0';
 const FULL_HEALTH = 1_000_000;
-const LENGTH_MS = 36_000;
+const LENGTH_MS = 20_000;
 
 /**
- * A whole boss fight in 36 seconds, written the way the game writes its log. It goes through the
- * same code as a real raid: pull, Bloodlust at 6 seconds, and the boss dropping to its last few percent.
+ * A boss fight in 20 seconds, in the format of the game's log, so it goes through the same code
+ * as a real raid.
  */
 export function createRehearsal(outcome: FightOutcome, startAt: number): RehearsalLine[] {
   const lines: RehearsalLine[] = [];
@@ -34,7 +33,6 @@ export function createRehearsal(outcome: FightOutcome, startAt: number): Rehears
         "5000,5000,-1,4,0,0,0,nil,nil,nil"
     );
   }
-  add(6_000, `SPELL_AURA_APPLIED,${PLAYER},${PLAYER},2825,"Bloodlust",0x8,BUFF`);
   add(LENGTH_MS, `ENCOUNTER_END,1,"${REHEARSAL_BOSS}",16,20,${outcome === "kill" ? 1 : 0},${LENGTH_MS}`);
 
   return lines.sort((left, right) => left.atMs - right.atMs);

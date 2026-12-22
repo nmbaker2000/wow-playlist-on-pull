@@ -42,7 +42,15 @@ Leave the app listening during the raid. When the app sees a pull start in the c
 
 Under **The pull** in **Setup** you can turn off starting at the drop, choose how the music ends, and keep the player window hidden.
 
-## 5. Look Back At The Night
+## 5. Add Music To Mythic+
+
+Open **Keys** to pick songs for a Mythic+ key: one for the run, one for bosses, and one each for finishing in time and over time. Below them, every dungeon and boss of the season can have its own. **Rehearse** plays a whole made-up key in half a minute.
+
+Listening works the same way as for raids: turn on combat logging and click **Start listening** before the key starts. If you abandon a key, click **Stop song**, because the game does not log it.
+
+![Songs for a Mythic+ key](images/keys.png)
+
+## 6. Look Back At The Night
 
 Every pull you listen for is saved on your computer and shown under **Recap**. The record on the left becomes the night: each band is one pull, from the rim inwards, as wide as the pull was long. Red bands are kills. Point at a bar next to a boss to light up its band.
 

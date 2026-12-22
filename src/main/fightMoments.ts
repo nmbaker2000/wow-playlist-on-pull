@@ -1,37 +1,26 @@
 import { createManualPlaylistSelection, normalizePlaylistSelection } from "./playlistRules";
 import type { PlaylistSelection } from "./playlistProviders";
 
-export type FightMomentId = "bloodlust" | "finalPush" | "kill" | "wipe";
+/** Songs for the end of a fight. */
+export type FightMomentId = "kill" | "wipe";
 
-export interface FightMoments {
-  bloodlust: { selection: PlaylistSelection };
-  /** Starts when the boss has this much health left, in percent. */
-  finalPush: { selection: PlaylistSelection; healthPercent: number };
-  /** How long the song plays, in seconds. 0 means until the next pull. */
-  kill: { selection: PlaylistSelection; seconds: number };
-  wipe: { selection: PlaylistSelection; seconds: number };
+export interface FightMoment {
+  selection: PlaylistSelection;
+  /** How long the song plays. 0 means until the next pull. */
+  seconds: number;
 }
 
-export const FIGHT_MOMENT_IDS: FightMomentId[] = ["bloodlust", "finalPush", "kill", "wipe"];
+export type FightMoments = Record<FightMomentId, FightMoment>;
 
-type StoredFightMoments = { [Id in FightMomentId]?: Partial<FightMoments[Id]> | null };
+export const FIGHT_MOMENT_IDS: FightMomentId[] = ["kill", "wipe"];
 
 export function normalizeFightMoments(stored: unknown): FightMoments {
-  const moments = (stored && typeof stored === "object" ? stored : {}) as StoredFightMoments;
+  const moments = (stored && typeof stored === "object" ? stored : {}) as {
+    [Id in FightMomentId]?: Partial<FightMoment> | null;
+  };
   return {
-    bloodlust: { selection: readSelection(moments.bloodlust?.selection) },
-    finalPush: {
-      selection: readSelection(moments.finalPush?.selection),
-      healthPercent: readNumber(moments.finalPush?.healthPercent, 1, 50, 10)
-    },
-    kill: {
-      selection: readSelection(moments.kill?.selection),
-      seconds: readNumber(moments.kill?.seconds, 0, 3600, 60)
-    },
-    wipe: {
-      selection: readSelection(moments.wipe?.selection),
-      seconds: readNumber(moments.wipe?.seconds, 0, 3600, 15)
-    }
+    kill: readMoment(moments.kill, 60),
+    wipe: readMoment(moments.wipe, 15)
   };
 }
 
@@ -41,13 +30,18 @@ export function hasSong(selection: PlaylistSelection): boolean {
     : Boolean(selection.playlistUrlOrId.trim() || selection.playlistId);
 }
 
+export function readMoment(moment: Partial<FightMoment> | null | undefined, defaultSeconds: number): FightMoment {
+  const { selection, seconds } = moment ?? {};
+  return {
+    selection: readSelection(selection),
+    seconds:
+      typeof seconds === "number" && Number.isFinite(seconds) ? Math.min(3600, Math.max(0, seconds)) : defaultSeconds
+  };
+}
+
 export function readSelection(selection: PlaylistSelection | undefined): PlaylistSelection {
-  // A moment plays while the pull song waits, and a music app can only do one of the two.
+  // These songs play in windows of this app, so a music app cannot play them.
   return selection && selection.providerId !== "desktop-app"
     ? normalizePlaylistSelection(selection)
     : createManualPlaylistSelection("youtube", "");
-}
-
-export function readNumber(value: unknown, min: number, max: number, fallback: number): number {
-  return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }

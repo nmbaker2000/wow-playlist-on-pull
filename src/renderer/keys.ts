@@ -115,12 +115,7 @@ function createResultRow(result: "timed" | "overtime", title: string, about: str
     about,
     emptyText: "Silence",
     selection: ending.selection,
-    intro: [
-      createNumberPicker("Stops after", KEY_SONG_LENGTH_CHOICES, ending.seconds, (seconds) => {
-        ending.seconds = seconds;
-        scheduleKeySave();
-      })
-    ],
+    intro: [createLengthPicker(KEY_SONG_LENGTH_CHOICES, ending, scheduleKeySave)],
     onChange: (selection) => {
       ending.selection = selection;
     }

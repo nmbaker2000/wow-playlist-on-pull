@@ -15,7 +15,6 @@ const home = mkdtempSync(path.join(tmpdir(), "raid-night-"));
 const userData = path.join(home, "userData");
 mkdirSync(userData);
 let logPath = path.join(home, "WoWCombatLog-111026_190000.txt");
-const LUST_SECONDS = 4;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 setTimeout(() => finish(new Error("The test took too long.")), 150_000).unref();
@@ -34,11 +33,11 @@ function log(build) {
   build(night);
   appendFileSync(logPath, night.lines.slice(from).map((line) => `${line}\r\n`).join(""));
 }
-/** Bloodlust is ready again on every pull. */
 const start = (boss) => log((lines) => lines.wait(10 * 60_000).start(boss));
 const end = (boss, kill = false, lengthMs = 60_000) => log((lines) => lines.wait(lengthMs).end(boss, { kill, lengthMs }));
-const bloodlust = () => log((lines) => lines.add(`SPELL_AURA_APPLIED,${RAIDER},${RAIDER},2825,"Bloodlust",0x8,BUFF`));
-const setHealth = (boss, health) => log((lines) => lines.fight(boss, 100, health));
+/** What the game holds back during a fight and writes only just before the end: Bloodlust and boss health. */
+const heldLines = (boss) =>
+  log((lines) => lines.add(`SPELL_AURA_APPLIED,${RAIDER},${RAIDER},2825,"Bloodlust",0x8,BUFF`).fight(boss, 100, 0.08));
 
 function createSong(name, seconds) {
   const rate = 8_000;
@@ -126,16 +125,6 @@ const scenarios = {
   "a whole fight": async () => {
     start(ULATEK);
     await hear("ulatek");
-    await wait(1_500);
-    bloodlust();
-    const lust = await hear("bloodlust");
-    assert.ok(lust.time < 2, `bloodlust starts at its beginning, not ${lust.time}`);
-    const back = await hear("ulatek", LUST_SECONDS * 1_000 + 3_000);
-    assert.ok(back.time > 2 && back.time < 5.5, `the pull song goes on where it was, not at ${back.time}`);
-    setHealth(ULATEK, 0.5);
-    await wait(600);
-    setHealth(ULATEK, 0.08);
-    await hear("finalPush");
     end(ULATEK, true);
     await hear("radio");
     const [kill] = await until("the kill in the recap", () => {
@@ -151,17 +140,24 @@ const scenarios = {
     await takeBreak();
   },
 
-  "bloodlust starts over on the next pull": async () => {
-    for (let pull = 0; pull < 2; pull += 1) {
-      start(ULATEK);
-      await hear("ulatek");
-      bloodlust();
-      const song = await hear("bloodlust");
-      assert.ok(song.time < 2, `pull ${pull + 1} starts it at ${song.time}`);
-      end(ULATEK, false, 5_000);
-      await hearNothing();
-      await takeBreak();
+  "lines the game held back do not change the song": async () => {
+    start(ULATEK);
+    await hear("ulatek");
+    // The log is silent, then everything arrives together.
+    await wait(4_000);
+    heldLines(ULATEK);
+    for (let check = 0; check < 5; check += 1) {
+      await wait(200);
+      assert.deepEqual((await readPlaying()).map((song) => song.name), ["ulatek"]);
     }
+    heldLines(ULATEK);
+    end(ULATEK);
+    await hear("wipe");
+    start(ULATEK);
+    await hear("ulatek");
+    end(ULATEK, false, 5_000);
+    await hearNothing();
+    await takeBreak();
   },
 
   "a wipe hands over to the wipe song, and a repull takes it back": async () => {
@@ -189,15 +185,12 @@ const scenarios = {
       await wait(1_000);
       await hearNothing();
     }
-    // Bloodlust in the middle of a pull that ends while the pull song is still fading.
+    // The next pull starts while the last song is still fading.
     start(ULATEK);
     await hear("ulatek");
-    bloodlust();
-    await wait(200);
     end(ULATEK, false, 2_000);
     start(ULATEK);
-    await hear("ulatek");
-    await wait(1_000);
+    await wait(2_000);
     await hear("ulatek");
     end(ULATEK, false, 2_000);
     await hearNothing();
@@ -205,36 +198,20 @@ const scenarios = {
     await takeBreak();
   },
 
-  "bloodlust on the pull keeps a loading pull song quiet": async () => {
-    log((lines) => lines.start(SSZORAK).add(`SPELL_AURA_APPLIED,${RAIDER},${RAIDER},2825,"Bloodlust",0x8,BUFF`));
-    await hear("bloodlust");
-    await hear("sszorak", LUST_SECONDS * 1_000 + 3_000);
-    end(SSZORAK, false, 5_000);
-    await hearNothing();
-    await takeBreak();
-  },
-
-  "radio waits for bloodlust too": async () => {
+  "a radio station plays for a boss": async () => {
     start(RADIO_BOSS);
     await hear("radio");
-    bloodlust();
-    await hear("bloodlust");
-    await hear("radio", LUST_SECONDS * 1_000 + 3_000);
     end(RADIO_BOSS, false, 10_000);
     await hearNothing();
     assert.equal((await until("the radio pull in the recap", () => readSafely().find((pull) => pull.bossName === RADIO_BOSS.name))).song.title, "Raid FM");
     await takeBreak();
   },
 
-  "a pull with no end lets go of its moment": async () => {
+  "a pull with no end lets go of its song": async () => {
     start(ULATEK);
     await hear("ulatek");
-    bloodlust();
-    await hear("bloodlust");
     start(SSZORAK);
     await hear("sszorak");
-    bloodlust();
-    await hear("bloodlust");
     // The game was restarted, so the end of this pull is never logged.
     logPath = path.join(home, "WoWCombatLog-111026_200000.txt");
     log((lines) => lines.version());
@@ -287,7 +264,7 @@ async function run() {
     providerId: "stream", source: "manual", shuffleEnabled: false,
     playlistUrlOrId: `http://127.0.0.1:${station.address().port}/radio`
   };
-  for (const [name, seconds] of [["default", 60], ["ulatek", 60], ["sszorak", 60], ["bloodlust", LUST_SECONDS], ["finalPush", 60], ["wipe", 60]]) {
+  for (const [name, seconds] of [["default", 60], ["ulatek", 60], ["sszorak", 60], ["wipe", 60]]) {
     songs[name] = createSong(name, seconds);
   }
   const createRule = (boss, selection) => ({
@@ -302,8 +279,6 @@ async function run() {
     defaultPlaylist: { providerId: "local", playlistUrlOrId: "", selection: songs.default },
     playlistRules: [createRule(ULATEK, songs.ulatek), createRule(SSZORAK, songs.sszorak), createRule(RADIO_BOSS, radio)],
     fightMoments: {
-      bloodlust: { selection: songs.bloodlust },
-      finalPush: { selection: songs.finalPush, healthPercent: 10 },
       kill: { selection: radio, seconds: 60 },
       wipe: { selection: songs.wipe, seconds: 15 }
     }

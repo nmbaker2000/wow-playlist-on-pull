@@ -1,4 +1,4 @@
-import { hasSong, readNumber, readSelection } from "../fightMoments";
+import { hasSong, readMoment, readSelection, type FightMoment } from "../fightMoments";
 import type { PlaylistSelection } from "../playlistProviders";
 
 export interface KeySongs {
@@ -7,8 +7,8 @@ export interface KeySongs {
   /** Plays for every boss, unless the boss has its own. */
   boss: PlaylistSelection;
   /** How long each plays, in seconds. 0 means until the next key. */
-  timed: { selection: PlaylistSelection; seconds: number };
-  overtime: { selection: PlaylistSelection; seconds: number };
+  timed: FightMoment;
+  overtime: FightMoment;
   /** By challenge ID. */
   dungeons: Record<string, PlaylistSelection>;
   /** By encounter ID. */
@@ -20,8 +20,8 @@ export function normalizeKeySongs(stored: unknown): KeySongs {
   return {
     run: readSelection(songs.run as PlaylistSelection | undefined),
     boss: readSelection(songs.boss as PlaylistSelection | undefined),
-    timed: readEnding(songs.timed, 60),
-    overtime: readEnding(songs.overtime, 30),
+    timed: readMoment(songs.timed, 60),
+    overtime: readMoment(songs.overtime, 30),
     dungeons: readSelections(songs.dungeons),
     bosses: readSelections(songs.bosses)
   };
@@ -48,16 +48,6 @@ export function pickBossSong(songs: KeySongs, encounterId: string): PlaylistSele
 
 function firstSong(...selections: Array<PlaylistSelection | undefined>): PlaylistSelection | null {
   return selections.find((selection) => selection && hasSong(selection)) ?? null;
-}
-
-function readEnding(
-  ending: Partial<KeySongs["timed"]> | null | undefined,
-  defaultSeconds: number
-): KeySongs["timed"] {
-  return {
-    selection: readSelection(ending?.selection),
-    seconds: readNumber(ending?.seconds, 0, 3600, defaultSeconds)
-  };
 }
 
 function readSelections(stored: unknown): Record<string, PlaylistSelection> {

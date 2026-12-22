@@ -2,8 +2,8 @@ import type { BrowserWindow } from "electron";
 import { destroyWindow, run, type MomentPlayerHost } from "../momentPlayer";
 import type { PlaylistSelection } from "../playlistProviders";
 import {
-  createHoldScript,
-  createResumeScript,
+  createFadeInScript,
+  createFadeOutScript,
   createStopWatchScript,
   createWatchEndScript
 } from "../songTransitions";
@@ -67,7 +67,7 @@ export class KeyPlayer implements KeyMusicPlayer {
     }
     deck.hasStarted = true;
     deck.window.webContents.setAudioMuted(false);
-    void run(deck.window, createResumeScript(this.host.getVolume(), FADE_IN_MS));
+    void run(deck.window, createFadeInScript(this.host.getVolume(), FADE_IN_MS));
     void this.repeat(deck, isCurrent);
   }
 
@@ -121,7 +121,7 @@ export class KeyPlayer implements KeyMusicPlayer {
 
   private silence(deck: Deck): void {
     void run(deck.window, createStopWatchScript());
-    void run(deck.window, createHoldScript(FADE_OUT_MS)).then((finished) => {
+    void run(deck.window, createFadeOutScript(FADE_OUT_MS)).then((finished) => {
       // False means the same song was started again before the fade was over.
       if (finished === true && !deck.window.isDestroyed()) {
         deck.window.webContents.setAudioMuted(true);
