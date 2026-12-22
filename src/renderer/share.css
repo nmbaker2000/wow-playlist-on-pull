@@ -1,13 +1,3 @@
-/* The way in, on the setlist */
-
-.share-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-top: 20px;
-}
-
 /* Share page */
 
 .share-part {
@@ -76,6 +66,33 @@ textarea::placeholder {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+/* Same look as the raid names on the setlist. */
+.share-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0 8px;
+}
+
+#share .share-group h3 {
+  color: var(--muted);
+  font: 400 14px/1.5 var(--font-body);
+}
+
+.share-group button {
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.share-group button:hover {
+  background: none;
+  color: var(--text);
 }
 
 .share-row {

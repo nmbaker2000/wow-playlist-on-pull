@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { FIGHT_MOMENT_IDS, type FightMomentId } from "../fightMoments";
-import { getSlotKey, type SetlistSlot } from "./setlist";
+import { getSlotKey, KEY_SLOT_IDS, type KeySlotId, type SetlistSlot } from "./setlist";
 import { cleanText, readObject, readSharedSong, type SharedSong } from "./sharedSong";
 
 export interface SharedItem {
@@ -88,7 +88,8 @@ function readSetlist(data: unknown): SharedSetlist {
     const item = readObject(raw);
     const slot = readSlot(item.slot);
     const song = readSharedSong(item.song);
-    if (slot.kind === "moment" && song.type === "app") {
+    // A music app can only play the song of a boss pull.
+    if (slot.kind !== "default" && slot.kind !== "boss" && song.type === "app") {
       throw new Error("This setlist has a song that the app cannot use, so nothing was loaded.");
     }
     const key = getSlotKey(slot);
@@ -108,7 +109,7 @@ function readSlot(raw: unknown): SetlistSlot {
   if (value.kind === "boss") {
     const encounterName = cleanText(value.encounterName);
     const { encounterId } = value;
-    const isIdValid = typeof encounterId === "string" && /^\d{1,9}$/.test(encounterId);
+    const isIdValid = isGameId(encounterId);
     // A name without letters or digits would never match a boss.
     const isNameValid = /[\p{L}\p{N}]/u.test(encounterName);
     if ((isIdValid || encounterId === undefined) && (isIdValid || isNameValid)) {
@@ -122,15 +123,36 @@ function readSlot(raw: unknown): SetlistSlot {
 
   if (value.kind === "moment" && FIGHT_MOMENT_IDS.includes(value.id as FightMomentId)) {
     const id = value.id as FightMomentId;
-    const { seconds } = value;
-    if (seconds === undefined) {
-      return { kind: "moment", id };
-    }
-    if (typeof seconds === "number" && seconds >= 0 && seconds <= 3600) {
-      return { kind: "moment", id, seconds };
-    }
+    return { kind: "moment", id, ...readSeconds(value.seconds) };
   }
 
+  if (value.kind === "key" && KEY_SLOT_IDS.includes(value.id as KeySlotId)) {
+    const id = value.id as KeySlotId;
+    return { kind: "key", id, ...(id === "timed" || id === "overtime" ? readSeconds(value.seconds) : {}) };
+  }
+
+  const name = cleanText(value.name);
+  if (value.kind === "dungeon" && isGameId(value.challengeId)) {
+    return { kind: "dungeon", challengeId: value.challengeId, ...(name ? { name } : {}) };
+  }
+  if (value.kind === "dungeon-boss" && isGameId(value.encounterId)) {
+    return { kind: "dungeon-boss", encounterId: value.encounterId, ...(name ? { name } : {}) };
+  }
+
+  throw new Error("This setlist is damaged, so nothing was loaded.");
+}
+
+function isGameId(value: unknown): value is string {
+  return typeof value === "string" && /^\d{1,9}$/.test(value);
+}
+
+function readSeconds(seconds: unknown): { seconds?: number } {
+  if (seconds === undefined) {
+    return {};
+  }
+  if (typeof seconds === "number" && seconds >= 0 && seconds <= 3600) {
+    return { seconds };
+  }
   throw new Error("This setlist is damaged, so nothing was loaded.");
 }
 

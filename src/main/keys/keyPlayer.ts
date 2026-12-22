@@ -16,6 +16,11 @@ interface Deck {
   hasStarted: boolean;
 }
 
+export interface KeyPlayerHost extends MomentPlayerHost {
+  /** The window of the song that was on crashed. */
+  onSongLost(): void;
+}
+
 const FADE_IN_MS = 350;
 const FADE_OUT_MS = 700;
 
@@ -25,7 +30,7 @@ export class KeyPlayer implements KeyMusicPlayer {
   private playing: Deck | null = null;
   private playToken = 0;
 
-  constructor(private readonly host: MomentPlayerHost) {}
+  constructor(private readonly host: KeyPlayerHost) {}
 
   async prepare(selections: PlaylistSelection[]): Promise<void> {
     const keys = new Set(selections.map(getKey));
@@ -110,6 +115,14 @@ export class KeyPlayer implements KeyMusicPlayer {
     window.webContents.setAudioMuted(true);
     const deck: Deck = { selection, window, loaded: this.host.loadPaused(window, selection), hasStarted: false };
     this.decks.set(key, deck);
+    // Runs before the crashed window is closed.
+    window.webContents.prependOnceListener("render-process-gone", () => {
+      if (this.playing === deck) {
+        this.playing = null;
+        this.playToken += 1;
+        setImmediate(() => this.host.onSongLost());
+      }
+    });
     deck.loaded.catch(() => {
       // Try again from scratch next time.
       if (this.decks.get(key) === deck) {

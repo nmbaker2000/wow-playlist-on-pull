@@ -121,14 +121,15 @@ Limits:
 - The game does not log that a key was abandoned. The song ends when you have been out of the dungeon for ten minutes, on a raid pull, or when you click **Stop song**. The log can also be minutes late to say that you left.
 - The song starts with the countdown, about ten seconds before the timer.
 - Key songs cannot use a music app.
+- When a key song cannot be played, the next best one takes over: the general boss song, then the run.
 - The dungeons are those of Midnight season 2. In other dungeons the general songs still play, but the app does not know the timer, so no finish song plays.
 
 ## Sharing A Setlist
 
-**Share or load a setlist**, on the Setlist page, turns your songs into a message for Discord or a small file. A guildmate pastes it in the same place, and hears the same songs on the same bosses from their own combat log.
+**Share or load a setlist**, on the Setlist page, turns your songs into a message for Discord or a small file. A guildmate pastes it in the same place, and hears the same songs on the same bosses and in the same Mythic+ dungeons, from their own combat log.
 
-- You tick what to share. The message holds boss names, song names, and links to YouTube, Spotify and public radio. It never holds file paths, folder names, accounts or sign-in data.
-- Your own files cannot travel. Your guildmate sees the song's name on the setlist and picks their own copy. Personal YouTube lists, and radio links that hold a key or a password, also stay with you.
+- You tick what to share. The message holds boss and dungeon names, song names, and links to YouTube, Spotify and public radio. It never holds file paths, folder names, accounts or sign-in data.
+- Your own files cannot travel. Your guildmate sees the song's name where it belongs and picks their own copy. Personal YouTube lists, and radio links that hold a key or a password, also stay with you.
 - Loading shows every song first. Songs that would replace yours start unticked, and **Undo** puts your old songs back, also after a restart.
 
 Nothing is uploaded: the setlist is inside the message itself. Only the songs you choose are saved, and the app refuses codes with anything else in them, such as links to devices on your home network.

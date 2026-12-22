@@ -2,7 +2,7 @@ import { hasSong } from "../fightMoments";
 import type { PlaylistSelection } from "../playlistProviders";
 import { DUNGEONS } from "./dungeons";
 import { createKeyRehearsal } from "./keyRehearsal";
-import { listKeySelections, pickBossSong, pickRunSong, type KeySongs } from "./keySongs";
+import { listBossSongs, listKeySelections, listRunSongs, type KeySongs } from "./keySongs";
 import { KeyTracker, type KeyEvent, type KeyResult } from "./keyTracker";
 
 export interface KeyMusicState {
@@ -48,6 +48,8 @@ const AWAY_LIMIT_MS = 10 * 60_000;
 const RESULT_MS = 20_000;
 /** YouTube players are heavy, so only this many boss songs wait at once. */
 const MAX_WAITING_SONGS = 2;
+/** A song that crashes its player again this soon would only keep crashing. */
+const CRASH_LOOP_MS = 30_000;
 
 /** Plays the songs for a Mythic+ key: one for the run, one for each boss and one for the result. */
 export class KeyMusic {
@@ -60,6 +62,9 @@ export class KeyMusic {
   private isSilenced = false;
   private hasRunSongStarted = false;
   private killedBossIds = new Set<string>();
+  /** Songs that failed during this key. The next best one plays instead. */
+  private brokenSongs: PlaylistSelection[] = [];
+  private lastCrashAt = -Infinity;
 
   constructor(private readonly host: KeyMusicHost) {}
 
@@ -109,9 +114,25 @@ export class KeyMusic {
 
   /** Songs were chosen or cleared. */
   songsChanged(): void {
+    this.brokenSongs = [];
     if (this.state.phase !== "idle") {
       this.update();
     }
+  }
+
+  /** The player lost the song that was on, because its window crashed. */
+  songLost(): void {
+    const { song } = this.state;
+    if (!song) {
+      return;
+    }
+    if (Date.now() - this.lastCrashAt < CRASH_LOOP_MS) {
+      this.brokenSongs.push(song);
+    }
+    this.lastCrashAt = Date.now();
+    this.host.reportError(new Error("The player crashed, starting it again"));
+    this.state = { ...this.state, song: null };
+    this.update();
   }
 
   rehearse(challengeId: string, result: Exclude<KeyResult, null>): void {
@@ -144,6 +165,10 @@ export class KeyMusic {
   private accept(event: KeyEvent): void {
     clearTimeout(this.limitTimer);
     this.isSilenced = false;
+    if (event.type === "key-started" || !this.state.song) {
+      // With nothing left to play, every part of the key is worth another try.
+      this.brokenSongs = [];
+    }
     switch (event.type) {
       case "key-started": {
         const { challengeId, dungeonName, level } = event;
@@ -195,20 +220,27 @@ export class KeyMusic {
 
   private pickSong(): PlaylistSelection | null {
     const songs = this.host.getSongs();
-    const { phase, challengeId, bossId, result } = this.state;
-    const runSong = pickRunSong(songs, challengeId);
+    const { phase, bossId, result } = this.state;
     switch (phase) {
       case "run":
-        return runSong;
+        return this.pickRunSong();
       case "boss":
-        return pickBossSong(songs, bossId) ?? runSong;
+        return this.pickWorking(listBossSongs(songs, bossId)) ?? this.pickRunSong();
       case "finished": {
         const selection = result && songs[result].selection;
-        return selection && hasSong(selection) ? selection : null;
+        return selection && hasSong(selection) ? this.pickWorking([selection]) : null;
       }
       default:
         return null;
     }
+  }
+
+  private pickRunSong(): PlaylistSelection | null {
+    return this.pickWorking(listRunSongs(this.host.getSongs(), this.state.challengeId));
+  }
+
+  private pickWorking(songs: PlaylistSelection[]): PlaylistSelection | null {
+    return songs.find((song) => !isInList(song, this.brokenSongs)) ?? null;
   }
 
   private update(): void {
@@ -220,7 +252,7 @@ export class KeyMusic {
 
     const song = this.isSilenced ? null : this.pickSong();
     if (!isSameSong(song, this.state.song)) {
-      const isRunSong = this.state.phase === "run";
+      const isRunSong = this.state.phase !== "finished" && isSameSong(song, this.pickRunSong());
       this.state = { ...this.state, song };
       if (song) {
         void this.play(song, isRunSong && this.hasRunSongStarted);
@@ -239,11 +271,16 @@ export class KeyMusic {
         return;
       }
       await this.host.player.play(song, { resume });
-      if (this.state.song === song) {
-        await this.host.player.prepare(this.getNextSongs());
-      }
     } catch (error) {
       this.host.reportError(error);
+      if (this.state.song === song) {
+        this.brokenSongs.push(song);
+        this.update();
+      }
+      return;
+    }
+    if (this.state.song === song) {
+      await this.host.player.prepare(this.getNextSongs()).catch((error) => this.host.reportError(error));
     }
   }
 
@@ -254,11 +291,11 @@ export class KeyMusic {
       return song ? [song] : [];
     }
     const songs = this.host.getSongs();
-    const runSong = pickRunSong(songs, challengeId);
+    const runSong = this.pickRunSong();
     const bosses = DUNGEONS.find((dungeon) => dungeon.challengeId === challengeId)?.bosses ?? [];
     const waiting = bosses
       .filter((boss) => !this.killedBossIds.has(boss.encounterId))
-      .map((boss) => pickBossSong(songs, boss.encounterId))
+      .map((boss) => this.pickWorking(listBossSongs(songs, boss.encounterId)))
       .reduce<PlaylistSelection[]>((list, item) => (item && !isInList(item, list) ? [...list, item] : list), [])
       .slice(0, MAX_WAITING_SONGS);
     return [song, runSong, ...waiting].filter((item): item is PlaylistSelection => item !== null);

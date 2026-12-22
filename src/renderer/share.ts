@@ -6,7 +6,10 @@ namespace Share {
   type Slot = IncomingItem["slot"];
 
   const DISCORD_LIMIT = 2_000;
+  const GROUPS = ["Raid", "After a fight", "Mythic+"] as const;
+  type Group = (typeof GROUPS)[number];
   const MOMENT_NAMES = { kill: "Boss kill", wipe: "Wipe" };
+  const KEY_NAMES = { run: "The run", boss: "Every boss", timed: "In time", overtime: "Over time" };
 
   const api = window.wowPullPlaylist.sharing;
   const pasted = getElement<HTMLTextAreaElement>("#shareText");
@@ -107,7 +110,8 @@ namespace Share {
   function renderPreview(shared: Preview, text: string): void {
     // Songs that replace one of yours start unticked.
     const chosen = new Set(shared.items.flatMap((item, index) => (item.state === "new" ? [index] : [])));
-    const toPick = shared.items.filter((item) => item.state === "pick" && !item.current).length;
+    const toPick = shared.items.filter((item) => item.state === "pick" && !item.current).map(({ slot }) => slot);
+    const noPlace = shared.items.filter((item) => item.state === "no-place").length;
     const replacing = shared.items.filter((item) => item.state === "replaces").length;
 
     const title = document.createElement("h3");
@@ -119,7 +123,12 @@ namespace Share {
       replacing > 0
         ? `${replacing === 1 ? "One would replace a song" : `${replacing} would replace songs`} you picked. Tick what you want to replace.`
         : "",
-      toPick > 0 ? `${toPick === 1 ? "One" : toPick} cannot be shared and ${toPick === 1 ? "is" : "are"} yours to pick.` : ""
+      toPick.length > 0
+        ? `${toPick.length === 1 ? "One" : toPick.length} cannot be shared and ${toPick.length === 1 ? "is" : "are"} yours to pick.`
+        : "",
+      noPlace > 0
+        ? `${noPlace === 1 ? "One is" : `${noPlace} are`} for dungeons that this version of the app does not have.`
+        : ""
     ]
       .filter(Boolean)
       .join(" ");
@@ -130,18 +139,17 @@ namespace Share {
     });
     add.className = "primary";
     const updateAdd = () => {
-      add.disabled = chosen.size === 0 && toPick === 0;
+      add.disabled = chosen.size === 0 && toPick.length === 0;
       add.textContent =
-        chosen.size > 0 ? `Add ${formatCount(chosen.size, "song")}` : toPick > 0 ? "Show me what to pick" : "Nothing chosen";
+        chosen.size > 0 ? `Add ${formatCount(chosen.size, "song")}` : toPick.length > 0 ? "Show me what to pick" : "Nothing chosen";
     };
     updateAdd();
 
-    const list = document.createElement("div");
-    list.append(
-      ...shared.items.map((item, index) => {
+    const list = createGroups(
+      shared.items.map((item, index) => {
         const canChoose = item.state === "new" || item.state === "replaces";
         const selection = item.selection;
-        return createRow({
+        return {
           slot: item.slot,
           song: selection ? getSongName(selection) : item.title ?? "",
           note: describeIncoming(item),
@@ -155,7 +163,7 @@ namespace Share {
             updateAdd();
           },
           action: selection ? createRehearseButton(`shared-${latestRead}-${index}`, "Try it", () => selection, showNoteError) : undefined
-        });
+        };
       })
     );
 
@@ -173,6 +181,9 @@ namespace Share {
   }
 
   function describeIncoming(item: IncomingItem): string {
+    if (item.state === "no-place") {
+      return "Your version of the app does not have this dungeon.";
+    }
     if (!item.selection) {
       return item.current
         ? `This song cannot be shared. Yours stays: ${getSongName(item.current)}`
@@ -197,14 +208,18 @@ namespace Share {
     return selection.playlistUrlOrId.includes("list=") ? "YouTube playlist" : "YouTube video";
   }
 
-  async function load(text: string, indexes: number[], toPick: number): Promise<void> {
+  async function load(text: string, indexes: number[], toPick: Slot[]): Promise<void> {
     await saveSongs();
     await api.apply(text, indexes);
     pasted.value = "";
     await reloadSongs();
     await readPasted();
     const added = indexes.length > 0 ? `Added ${formatCount(indexes.length, "song")}.` : "";
-    const pick = toPick > 0 ? `${toPick === 1 ? "One song is" : `${toPick} songs are`} marked on the setlist for you to pick.` : "";
+    const pages = [...new Set(toPick.map(getPageName))].join(" and ");
+    const pick =
+      toPick.length > 0
+        ? `${toPick.length === 1 ? "One song is" : `${toPick.length} songs are`} marked under ${pages} for you to pick.`
+        : "";
     setNote([added, pick].filter(Boolean).join(" "));
   }
 
@@ -241,15 +256,15 @@ namespace Share {
     wantedSongs = (await api.getState()).wanted;
     loadCues((await window.wowPullPlaylist.getState()).settings);
     moments = (await window.wowPullPlaylist.fightMusic.get()).moments;
-    renderSetlist();
-    renderMoments();
-    updateStage();
+    keySongs = (await window.wowPullPlaylist.keyMusic.get()).songs;
+    renderSongPages();
     await refresh();
   }
 
   /** Saves edits that are still waiting, because loading a setlist reads the songs back from the saved ones. */
   async function saveSongs(): Promise<void> {
     await saveMoments();
+    await saveKeySongs();
     if (hasConfiguredPlaylistSelection(defaultCue.selection)) {
       await saveSettings();
       return;
@@ -273,8 +288,8 @@ namespace Share {
       checkedBefore.add(item.key);
     });
     songs.replaceChildren(
-      ...outgoing.map((item) =>
-        createRow({
+      createGroups(
+        outgoing.map((item) => ({
           slot: item.slot,
           song: item.selection ? getSongName(item.selection) : item.song.title ?? "",
           note: isPrivatePlaylist(item)
@@ -289,7 +304,7 @@ namespace Share {
             }
             void updateMessage();
           }
-        })
+        }))
       )
     );
     void updateMessage();
@@ -340,6 +355,48 @@ namespace Share {
     action?: HTMLElement;
   }
 
+  /** Rows under a heading for each part of the app, with a button that ticks or clears the whole part. */
+  function createGroups(items: RowOptions[]): HTMLElement {
+    const list = document.createElement("div");
+    const groups = GROUPS.map((name) => ({ name, items: items.filter(({ slot }) => getGroup(slot) === name) })).filter(
+      (group) => group.items.length > 0
+    );
+    for (const group of groups) {
+      const rows = group.items.map(createRow);
+      const section = document.createElement("section");
+      if (groups.length > 1) {
+        section.append(createGroupHeading(group.name, rows));
+      }
+      section.append(...rows);
+      list.append(section);
+    }
+    return list;
+  }
+
+  function createGroupHeading(name: Group, rows: HTMLElement[]): HTMLElement {
+    const heading = document.createElement("div");
+    heading.className = "share-group";
+    const title = document.createElement("h3");
+    title.textContent = name;
+    heading.append(title);
+    const ticks = rows.flatMap((row) => Array.from(row.querySelectorAll<HTMLInputElement>("input:enabled")));
+    if (ticks.length > 0) {
+      const areAllTicked = () => ticks.every((tick) => tick.checked);
+      const toggle = createButton("", () => {
+        const isTicked = !areAllTicked();
+        ticks.filter((tick) => tick.checked !== isTicked).forEach((tick) => tick.click());
+      });
+      const update = () => {
+        toggle.textContent = areAllTicked() ? "Untick all" : "Tick all";
+        toggle.setAttribute("aria-label", `${toggle.textContent}: ${name}`);
+      };
+      ticks.forEach((tick) => tick.addEventListener("change", update));
+      update();
+      heading.append(toggle);
+    }
+    return heading;
+  }
+
   function createRow({ slot, song, note: about, isTicked, onTick, action }: RowOptions): HTMLElement {
     const row = document.createElement("div");
     row.className = "share-row";
@@ -376,7 +433,25 @@ namespace Share {
     if (slot.kind === "boss") {
       return slot.encounterName || `Encounter ${slot.encounterId}`;
     }
-    return MOMENT_NAMES[slot.id];
+    if (slot.kind === "moment") {
+      return MOMENT_NAMES[slot.id];
+    }
+    if (slot.kind === "key") {
+      return KEY_NAMES[slot.id];
+    }
+    return slot.name || (slot.kind === "dungeon" ? `Dungeon ${slot.challengeId}` : `Encounter ${slot.encounterId}`);
+  }
+
+  function getGroup(slot: Slot): Group {
+    if (slot.kind === "default" || slot.kind === "boss") {
+      return "Raid";
+    }
+    return slot.kind === "moment" ? "After a fight" : "Mythic+";
+  }
+
+  /** The page where the song can be picked. */
+  function getPageName(slot: Slot): string {
+    return { Raid: "Setlist", "After a fight": "Moments", "Mythic+": "Keys" }[getGroup(slot)];
   }
 
   function setNote(message: string, isProblem = false): void {

@@ -1,5 +1,15 @@
+import { DUNGEONS } from "../keys/dungeons";
 import type { PlaylistSelection } from "../playlistProviders";
-import { getSelection, getSlotKey, listSlots, putSelection, type Setlist, type SetlistSlot } from "./setlist";
+import {
+  getSelection,
+  getSlotKey,
+  getSlotSeconds,
+  hasPlace,
+  listSlots,
+  putSelection,
+  type Setlist,
+  type SetlistSlot
+} from "./setlist";
 import type { SharedSetlist } from "./shareCode";
 import { isSameSong, toSelection, toSharedSong, type SharedSongResult } from "./sharedSong";
 
@@ -22,8 +32,8 @@ export interface IncomingItem {
   title?: string;
   selection: PlaylistSelection | null;
   current: PlaylistSelection | null;
-  /** "pick" is a song that cannot travel, so it has to be picked by hand. */
-  state: "new" | "replaces" | "same" | "pick";
+  /** "pick" is a song that cannot travel, so it has to be picked by hand. "no-place" is for a dungeon this app lacks. */
+  state: "new" | "replaces" | "same" | "pick" | "no-place";
 }
 
 /** A song that did not travel, remembered until it is picked. */
@@ -39,7 +49,7 @@ export interface SetlistImport {
   wanted: WantedSong[];
 }
 
-/** What was in a slot, and for a moment how long it plays. */
+/** What was in a slot, and how long it plays when the slot has a length. */
 interface SlotContent {
   selection: PlaylistSelection | null;
   seconds?: number;
@@ -62,7 +72,15 @@ export function listIncoming(shared: SharedSetlist, setlist: Setlist, seen: Know
       title: item.song.title,
       selection,
       current,
-      state: !selection ? "pick" : !current ? "new" : isSameSong(selection, current) ? "same" : "replaces"
+      state: !hasPlace(slot)
+        ? "no-place"
+        : !selection
+          ? "pick"
+          : !current
+            ? "new"
+            : isSameSong(selection, current)
+              ? "same"
+              : "replaces"
     };
   });
 }
@@ -83,6 +101,9 @@ export function applyImport(
 
   shared.items.forEach(({ slot: sharedSlot, song }, index) => {
     const slot = useKnownName(sharedSlot, seen);
+    if (!hasPlace(slot)) {
+      return;
+    }
     const selection = toSelection(song);
     if (!selection) {
       if (song.title && !getSelection(setlist, slot)) {
@@ -121,8 +142,16 @@ export function undoImport(
   return { setlist: next, keptCount };
 }
 
-/** The game's name for the boss on this computer, so a wrong name in a code cannot hide which boss gets the song. */
+/** The name for the boss or dungeon on this computer, so a wrong name in a code cannot hide which boss gets the song. */
 function useKnownName(slot: SetlistSlot, seen: KnownEncounter[]): SetlistSlot {
+  if (slot.kind === "dungeon") {
+    const known = DUNGEONS.find((dungeon) => dungeon.challengeId === slot.challengeId);
+    return known ? { ...slot, name: known.name } : slot;
+  }
+  if (slot.kind === "dungeon-boss") {
+    const known = DUNGEONS.flatMap(({ bosses }) => bosses).find((boss) => boss.encounterId === slot.encounterId);
+    return known ? { ...slot, name: known.name } : slot;
+  }
   if (slot.kind !== "boss" || !slot.encounterId) {
     return slot;
   }
@@ -131,14 +160,11 @@ function useKnownName(slot: SetlistSlot, seen: KnownEncounter[]): SetlistSlot {
 }
 
 function readContent(setlist: Setlist, slot: SetlistSlot): SlotContent {
-  return {
-    selection: getSelection(setlist, slot),
-    ...(slot.kind === "moment" ? { seconds: setlist.fightMoments[slot.id].seconds } : {})
-  };
+  return { selection: getSelection(setlist, slot), ...getSlotSeconds(setlist, slot) };
 }
 
 function withSeconds(slot: SetlistSlot, seconds: number | undefined): SetlistSlot {
-  return slot.kind === "moment" ? { ...slot, seconds } : slot;
+  return slot.kind === "moment" || slot.kind === "key" ? { ...slot, seconds } : slot;
 }
 
 function isSameSelection(left: PlaylistSelection, right: PlaylistSelection | null): boolean {

@@ -189,6 +189,20 @@ function showKeyError(error: unknown): void {
 
 /* Stage */
 
+function hasKeySongs(): boolean {
+  return (
+    keySongs !== null &&
+    [
+      keySongs.run,
+      keySongs.boss,
+      keySongs.timed.selection,
+      keySongs.overtime.selection,
+      ...Object.values(keySongs.dungeons),
+      ...Object.values(keySongs.bosses)
+    ].some(hasConfiguredPlaylistSelection)
+  );
+}
+
 function isKeyOn(): boolean {
   return runningKey !== null && runningKey.phase !== "idle";
 }

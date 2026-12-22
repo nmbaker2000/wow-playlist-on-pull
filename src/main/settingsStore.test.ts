@@ -61,8 +61,9 @@ test("a setlist saved by version 1.0.6 is kept", () => {
     playbackVolume: 0.37
   };
 
-  const { pullFeel, fightMoments, ...kept } = createSettingsJsonForDisk(migrateRawSettings(saved));
+  const { pullFeel, fightMoments, keySongs, ...kept } = createSettingsJsonForDisk(migrateRawSettings(saved));
   assert.deepEqual(kept, saved);
   assert.equal(pullFeel.ending, "record");
   assert.equal(fightMoments.kill.selection.playlistUrlOrId, "");
+  assert.equal(keySongs.run.playlistUrlOrId, "");
 });

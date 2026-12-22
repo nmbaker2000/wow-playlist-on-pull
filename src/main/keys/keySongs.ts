@@ -38,16 +38,18 @@ export function listKeySelections(songs: KeySongs): PlaylistSelection[] {
   ].filter(hasSong);
 }
 
-export function pickRunSong(songs: KeySongs, challengeId: string): PlaylistSelection | null {
-  return firstSong(songs.dungeons[challengeId], songs.run);
+/** Songs for the run through a dungeon, best first. The later ones are for when a song cannot be played. */
+export function listRunSongs(songs: KeySongs, challengeId: string): PlaylistSelection[] {
+  return keepSongs(songs.dungeons[challengeId], songs.run);
 }
 
-export function pickBossSong(songs: KeySongs, encounterId: string): PlaylistSelection | null {
-  return firstSong(songs.bosses[encounterId], songs.boss);
+/** Songs for a boss, best first. */
+export function listBossSongs(songs: KeySongs, encounterId: string): PlaylistSelection[] {
+  return keepSongs(songs.bosses[encounterId], songs.boss);
 }
 
-function firstSong(...selections: Array<PlaylistSelection | undefined>): PlaylistSelection | null {
-  return selections.find((selection) => selection && hasSong(selection)) ?? null;
+function keepSongs(...selections: Array<PlaylistSelection | undefined>): PlaylistSelection[] {
+  return selections.filter((selection): selection is PlaylistSelection => selection !== undefined && hasSong(selection));
 }
 
 function readSelections(stored: unknown): Record<string, PlaylistSelection> {

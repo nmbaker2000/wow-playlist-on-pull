@@ -6,7 +6,7 @@
  */
 const { app, BrowserWindow } = require("electron");
 const assert = require("node:assert/strict");
-const { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } = require("node:fs");
+const { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { MadeUpLog } = require("../dist/main/replay/madeUpLog");
@@ -18,7 +18,7 @@ const logPath = path.join(home, "WoWCombatLog-111026_190000.txt");
 const MINUTE = 60_000;
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-setTimeout(() => finish(new Error("The test took too long.")), 110_000).unref();
+setTimeout(() => finish(new Error("The test took too long.")), 140_000).unref();
 process.on("unhandledRejection", finish);
 
 const RUBY = { name: "Ruby Life Pools", instanceId: 2521, challengeId: 399, level: 10 };
@@ -176,6 +176,28 @@ const scenarios = {
     await hearNothing();
     start(MELIDRUSSA);
     await hear("boss");
+  },
+
+  "a boss whose song is gone gets the next best one": async () => {
+    end(MELIDRUSSA);
+    await hear("run");
+    rmSync(songs.kokia.localMedia.filePaths[0]);
+    start(KOKIA);
+    await hear("boss");
+    assert.ok(activity.some((message) => message.startsWith("Player warning")), "the activity list says why");
+    createSong("kokia", 60);
+    activity.length = 0;
+    end(KOKIA);
+    await hear("run");
+  },
+
+  "a player that crashes during a key starts again": async () => {
+    const [{ window }] = await readPlaying();
+    window.webContents.forcefullyCrashRenderer();
+    await until("the crash", () => window.isDestroyed());
+    await hear("run");
+    assert.ok(activity.some((message) => message.includes("The player crashed")));
+    activity.length = 0;
   },
 
   "a raid pull takes over from an abandoned key, and only raid music plays": async () => {

@@ -17,6 +17,8 @@ const ABYSS = { instanceId: 3004, difficulty: 16, size: 20 };
 const ULATEK = { ...ABYSS, id: 3492, name: "Ula'tek" };
 const SSZORAK = { ...ABYSS, id: 3420, name: "Sszorak" };
 const VASHNIK = { ...ABYSS, id: 3455, name: "Vashnik the Malignant" };
+const RUBY = { name: "Ruby Life Pools", instanceId: 2521, challengeId: 399, level: 10 };
+const KOKIA = { id: 2606, name: "Kokia Blazehoof", difficulty: 8, size: 5, instanceId: 2521 };
 const failures = [];
 
 if (role) {
@@ -53,12 +55,23 @@ async function runRaider() {
       { id: "d", encounterName: "The Twin Fangs", ...toRule(stream("left-out", "Left out")) },
       { id: "e", encounterId: "2902", encounterName: "Ulgrax the Devourer", ...toRule(stream("old", "Old raid")) }
     ],
-    fightMoments: { kill: { selection: stream("kill", "Victory"), seconds: 30 } }
+    fightMoments: { kill: { selection: stream("kill", "Victory"), seconds: 30 } },
+    keySongs: {
+      run: stream("key-run", "Two chests deep"),
+      dungeons: { [RUBY.challengeId]: stream("ruby", "Dragonfire") },
+      bosses: { [KOKIA.id]: local("C:\\Users\\SecretName\\Music\\Hot Feet.mp3") }
+    }
   });
   await openShare(main);
   const rows = await read(main, `Array.from(document.querySelectorAll("#shareSongs .share-row"), (row) => row.innerText)`);
-  report("Every song but the one of an older raid is offered", rows.length === 6, rows.join(" | "));
+  report("Every song but the one of an older raid is offered", rows.length === 9, rows.join(" | "));
   await takePicture(main, "share-yours");
+  const clickMythicPlus = () => click(main, `[aria-label$="ick all: Mythic+"]`);
+  const countTicked = () => read(main, `document.querySelectorAll("#shareSongs input:checked").length`);
+  await clickMythicPlus();
+  report("The Mythic+ songs can be left out at once", (await countTicked()) === 6);
+  await clickMythicPlus();
+  report("And ticked again", (await countTicked()) === 9);
   await tick(main, "#shareSongs", "The Twin Fangs");
   await type(main, "#shareName", "Tuesday raid");
   await until("the size", () => read(main, `document.querySelector("#shareSize").textContent.startsWith("Fits")`));
@@ -101,7 +114,8 @@ async function runGuildmate() {
   report(
     "New songs are ticked, a replacement is not, and a file cannot be",
     preview.map(({ boss, ticked, off }) => `${boss}:${ticked ? "on" : off ? "none" : "off"}`).join() ===
-      "Default song:on,Vashnik the Malignant:none,Sszorak:on,Ula'tek:off,Boss kill:on",
+      "Default song:on,Vashnik the Malignant:none,Sszorak:on,Ula'tek:off,Boss kill:on," +
+        "The run:on,Ruby Life Pools:on,Kokia Blazehoof:none",
     JSON.stringify(preview)
   );
   report("The preview names the song it would replace", preview[3].text.includes("Replaces my-ulatek"), preview[3].text);
@@ -109,12 +123,18 @@ async function runGuildmate() {
   await takePicture(main, "load-a-setlist");
 
   await read(main, `document.querySelector("#sharePreview .primary").click()`);
-  await until("the result", () => read(main, `document.querySelector("#shareNote").textContent.startsWith("Added 3 songs")`));
+  await until("the result", () => read(main, `document.querySelector("#shareNote").textContent.startsWith("Added 5 songs")`));
+  const result = await read(main, `document.querySelector("#shareNote").textContent`);
+  report("The result names the pages with songs to pick", result.includes("2 songs are marked under Setlist and Keys"), result);
   await takePicture(main, "loaded");
   await click(main, `[data-view="setlist"]`);
   const vashnik = await read(main, `Array.from(document.querySelectorAll("#setlist .cue")).find((row) => row.innerText.includes("Vashnik")).innerText`);
   report("The setlist says which song to pick", vashnik.includes("Pick yours: Heavy Metal"), vashnik);
   await takePicture(main, "setlist-after");
+  await click(main, `[data-view="keys"]`);
+  const wantedKeys = await read(main, `Array.from(document.querySelectorAll('[data-page="keys"] [data-wanted="true"]'), (row) => row.innerText).join("|")`);
+  report("The Keys page says which song to pick", /^Kokia Blazehoof\s+Pick yours: Hot Feet$/.test(wantedKeys), wantedKeys);
+  await takePicture(main, "keys-after");
 
   const { MadeUpLog } = require("../dist/main/replay/madeUpLog");
   const { replayLines } = require("../dist/main/replay/replayLog");
@@ -137,6 +157,11 @@ async function runGuildmate() {
   await hear("Sszorak plays again", "sszorak");
   await play(new MadeUpLog().end(SSZORAK, { kill: true, lengthMs: 20_000 }));
   await hear("The kill song that came along plays", "kill");
+  await play(new MadeUpLog().startKey(RUBY));
+  await hear("A key plays the shared song of its dungeon", "ruby");
+  await play(new MadeUpLog().start(KOKIA));
+  await wait(1_000);
+  await hear("A boss with a song still to pick does not stop it", "ruby");
 }
 
 async function runGuildmateLater() {
@@ -151,8 +176,10 @@ async function runGuildmateLater() {
     settings.playlistRules.length === 1 &&
       settings.playlistRules[0].selection.localMedia.filePaths[0].endsWith("my-ulatek.wav") &&
       settings.defaultPlaylist.playlistUrlOrId === "" &&
-      settings.fightMoments.kill.selection.playlistUrlOrId === "",
-    JSON.stringify(settings.playlistRules)
+      settings.fightMoments.kill.selection.playlistUrlOrId === "" &&
+      settings.keySongs.run.playlistUrlOrId === "" &&
+      Object.keys(settings.keySongs.dungeons).length === 0,
+    JSON.stringify([settings.playlistRules, settings.keySongs])
   );
   const marked = await read(main, `document.querySelectorAll('[data-wanted="true"]').length`);
   report("Undo also forgets the song to pick", marked === 0, String(marked));

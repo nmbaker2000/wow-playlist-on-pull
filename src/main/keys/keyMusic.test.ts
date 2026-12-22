@@ -26,11 +26,17 @@ function createHarness(context: TestContext, stored: unknown = {
   const calls: string[] = [];
   const states: KeyMusicState[] = [];
   const logged: string[] = [];
+  const broken = new Set<string>();
   const music = new KeyMusic({
     getSongs: () => normalizeKeySongs(stored),
     player: {
       prepare: async () => undefined,
-      play: async (selection, { resume }) => void calls.push(`${resume ? "resume" : "play"} ${selection.playlistUrlOrId}`),
+      play: async (selection, { resume }) => {
+        calls.push(`${resume ? "resume" : "play"} ${selection.playlistUrlOrId}`);
+        if (broken.has(selection.playlistUrlOrId)) {
+          throw new Error(`no ${selection.playlistUrlOrId}`);
+        }
+      },
       stop: () => calls.push("stop"),
       close: () => calls.push("close")
     },
@@ -48,7 +54,7 @@ function createHarness(context: TestContext, stored: unknown = {
     build(new MadeUpLog()).lines.forEach((line) => music.acceptLine(line));
     await pass(waitMs);
   };
-  return { calls, states, logged, music, pass, write };
+  return { broken, calls, states, logged, music, pass, write };
 }
 
 test("a key goes from the run to a boss, back to the run and on to the result", async (context) => {
@@ -142,4 +148,36 @@ test("a rehearsal plays a whole key, and a real key takes over", async (context)
   await pass(30_000);
   assert.equal(calls.at(-1), "play run");
   assert.throws(() => music.rehearse("587", "timed"), /key is over/);
+});
+
+test("a song that cannot be played gives way to the next best one", async (context) => {
+  const { broken, calls, write, pass } = createHarness(context);
+  ["murder-row", "kokia", "boss"].forEach((name) => broken.add(name));
+  await write((log) => log.startKey(MURDER_ROW));
+  await pass(0);
+  assert.deepEqual(calls.splice(0), ["play murder-row", "Error: no murder-row", "resume run"]);
+
+  await write((log) => log.start({ ...KOKIA, instanceId: MURDER_ROW.instanceId }));
+  await pass(0);
+  assert.deepEqual(calls.splice(0), ["play kokia", "Error: no kokia", "play boss", "Error: no boss", "resume run"]);
+
+  // Nothing is left for the finish, so the same songs are tried again after it.
+  broken.add("timed");
+  await write((log) => log.end(KOKIA, { kill: true, lengthMs: 60_000 }), 2_000);
+  await write((log) => log.finishKey(MURDER_ROW, 20 * MINUTE));
+  await pass(0);
+  assert.deepEqual(calls.splice(0), ["play timed", "Error: no timed", "stop"]);
+  await write((log) => log.startKey(MURDER_ROW));
+  assert.equal(calls[0], "play murder-row");
+});
+
+test("a song whose player crashes starts again, but not over and over", async (context) => {
+  const { calls, music, write, pass } = createHarness(context);
+  await write((log) => log.startKey(MURDER_ROW));
+  music.songLost();
+  await pass(0);
+  assert.equal(calls.at(-1), "resume murder-row");
+  music.songLost();
+  await pass(0);
+  assert.equal(calls.at(-1), "resume run");
 });

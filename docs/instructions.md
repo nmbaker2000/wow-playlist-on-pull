@@ -38,9 +38,9 @@ Each of your own files shows a waveform once the app has listened to it. The red
 
 ### Share them with your guild
 
-Click **Share or load a setlist** on the Setlist page. Untick anything you want to keep to yourself, then choose **Copy for Discord** or **Save as file**.
+Click **Share or load a setlist** on the Setlist page. It lists your raid songs, the songs for after a fight and your Mythic+ songs. Untick anything you want to keep to yourself, then choose **Copy for Discord** or **Save as file**.
 
-To load a setlist, paste the whole message, or open the file, on the same page. Use **Try it** to hear a song first. Bosses that already have a song keep it unless you tick them. Songs marked **Pick yours** on the setlist are files your guildmate could not send, so pick your own copy. **Undo** takes the last setlist back.
+To load a setlist, paste the whole message, or open the file, on the same page. Use **Try it** to hear a song first. Bosses that already have a song keep it unless you tick them. Songs marked **Pick yours** on the Setlist, Moments or Keys page are files your guildmate could not send, so pick your own copy. **Undo** takes the last setlist back.
 
 ## 4. Start The Pull
 

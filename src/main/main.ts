@@ -183,10 +183,12 @@ new SetlistSharing({
   getMainWindow: () => mainWindow,
   getSetlist: () => settings,
   getSeenEncounters: () => settings.seenEncounters,
-  saveSetlist: async ({ defaultPlaylist, playlistRules, fightMoments }) => {
+  saveSetlist: async ({ defaultPlaylist, playlistRules, fightMoments, keySongs }) => {
     await savePlaylists(defaultPlaylist, playlistRules);
     await saveMoments(fightMoments);
     fightMusic.momentsChanged();
+    await saveKeySongs(keySongs);
+    keyMusic.songsChanged();
   },
   log: sendActivity
 });
@@ -195,6 +197,7 @@ const keyPlayer = new KeyPlayer({
   createWindow: (providerId) => createPlayerWindow({ show: false, providerId }),
   // A boss cannot wait for a song to be listened to.
   loadPaused: (window, selection) => loadPausedSong(window, selection, 0),
+  onSongLost: () => keyMusic.songLost(),
   playFromStart: playPausedSong,
   getVolume: () => settings.playbackVolume
 });
@@ -212,11 +215,7 @@ const keyMusic = new KeyMusic({
 });
 registerKeyMusicIpc(ipcMain, keyMusic, {
   getSongs: () => settings.keySongs,
-  saveSongs: async (songs) => {
-    settings.keySongs = songs;
-    await persistSettings();
-    void listenToConfiguredSongs();
-  }
+  saveSongs: saveKeySongs
 });
 
 const songAnalyzer = new SongAnalyzerWindow();
@@ -710,6 +709,12 @@ async function saveMoments(moments: AppSettings["fightMoments"]): Promise<void> 
   if (tailer !== null && settings.preloadEnabled) {
     void fightMusic.prepare();
   }
+}
+
+async function saveKeySongs(songs: AppSettings["keySongs"]): Promise<void> {
+  settings.keySongs = songs;
+  await persistSettings();
+  void listenToConfiguredSongs();
 }
 
 async function listenToConfiguredSongs(): Promise<void> {

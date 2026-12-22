@@ -12,6 +12,10 @@ on:
         description: "Release tag to create/update when publish_release is true, for example v0.1.0"
         required: false
         type: string
+      build_label:
+        description: "Name for a test installer, for example post-raid. Goes into its version and file name."
+        required: false
+        type: string
   push:
     tags:
       - "v*"
@@ -92,6 +96,19 @@ jobs:
 
           npm version $Matches.version --no-git-tag-version --allow-same-version
 
+      - name: Put the label in the version of a test installer
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish_release && inputs.build_label != '' }}
+        shell: pwsh
+        env:
+          BUILD_LABEL: ${{ inputs.build_label }}
+        run: |
+          if ($env:BUILD_LABEL -notmatch '^[a-z][a-z0-9-]*$') {
+            Write-Error "build_label can only have lowercase letters, digits and dashes. Got: $env:BUILD_LABEL"
+            exit 1
+          }
+          $version = node -p "require('./package.json').version"
+          npm version "$version-$env:BUILD_LABEL" --no-git-tag-version
+
       - name: Build Windows installer
         run: npm run dist:win
 
@@ -111,7 +128,7 @@ jobs:
         # actions/upload-artifact v4
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: windows-installer
+          name: ${{ inputs.build_label && !inputs.publish_release && format('windows-installer-{0}', inputs.build_label) || 'windows-installer' }}
           path: |
             release/*Setup*.exe
             release/SHA256SUMS.txt

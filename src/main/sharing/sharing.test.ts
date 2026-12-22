@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { deflateRawSync } from "node:zlib";
 import { normalizeFightMoments } from "../fightMoments";
+import { normalizeKeySongs } from "../keys/keySongs";
 import type { PlaylistSelection } from "../playlistProviders";
 import { createManualPlaylistSelection, selectPlaylistRule, type PlaylistRule } from "../playlistRules";
 import { createShareCode, createShareMessage, readShareCode, type SharedSetlist } from "./shareCode";
@@ -40,11 +41,12 @@ function rule(encounterName: string, selection: PlaylistSelection, encounterId?:
   return { id: `rule-${encounterName}`, label: encounterName, providerId, playlistUrlOrId, selection, encounterId, encounterName, isDefault: false };
 }
 
-function setlist(defaultSong: PlaylistSelection, rules: PlaylistRule[] = [], moments: object = {}): Setlist {
+function setlist(defaultSong: PlaylistSelection, rules: PlaylistRule[] = [], moments: object = {}, keys: object = {}): Setlist {
   return {
     defaultPlaylist: { providerId: defaultSong.providerId, playlistUrlOrId: defaultSong.playlistUrlOrId, selection: defaultSong },
     playlistRules: rules,
-    fightMoments: normalizeFightMoments(moments)
+    fightMoments: normalizeFightMoments(moments),
+    keySongs: normalizeKeySongs(keys)
   };
 }
 
@@ -327,5 +329,73 @@ test("a shared song becomes the same song again", () => {
   ]) {
     const { song } = toSharedSong(selection);
     assert.deepEqual(toSharedSong(toSelection(song) as PlaylistSelection).song, song);
+  }
+});
+
+test("Mythic+ songs travel too, with the length of the finish songs", () => {
+  const mine = setlist(youtube(VIDEO), [], {}, {
+    run: youtube("PLrunSong_-12"),
+    timed: { selection: stream("https://ice1.somafm.com/metal-128-mp3"), seconds: 30 },
+    dungeons: { 399: youtube("PLruby_-1234") },
+    bosses: { 2606: local(["C:\\Music\\Kokia.mp3"]) }
+  });
+  const shared = readShareCode(createShareMessage(share(mine)));
+  assert.deepEqual(
+    shared.items.map(({ slot }) => slot),
+    [
+      { kind: "default" },
+      { kind: "key", id: "run" },
+      { kind: "key", id: "timed", seconds: 30 },
+      { kind: "dungeon", challengeId: "399", name: "Ruby Life Pools" },
+      { kind: "dungeon-boss", encounterId: "2606", name: "Kokia Blazehoof" }
+    ]
+  );
+
+  const before = setlist(youtube(""), [], {}, { run: youtube(VIDEO), timed: { selection: youtube(""), seconds: 60 } });
+  assert.deepEqual(
+    listIncoming(shared, before, []).map(({ state }) => state),
+    ["new", "replaces", "new", "new", "pick"]
+  );
+  const { setlist: after, record } = applyImport(before, shared, [0, 1, 2, 3, 4], [], createId, NOW);
+  assert.equal(after.keySongs.timed.seconds, 30);
+  assert.match(after.keySongs.dungeons["399"].playlistUrlOrId, /PLruby/);
+  assert.deepEqual(record.wanted, [
+    { slot: { kind: "dungeon-boss", encounterId: "2606", name: "Kokia Blazehoof" }, title: "Kokia" }
+  ]);
+  assert.deepEqual(undoImport(after, record, createId).setlist.keySongs, before.keySongs);
+});
+
+test("a song for a dungeon that this app does not have is shown but never saved", () => {
+  const song = { type: "youtube", video: VIDEO };
+  const shared = readShareCode(
+    forge({
+      items: [
+        { slot: { kind: "dungeon", challengeId: "999", name: "Next Season" }, song },
+        { slot: { kind: "dungeon-boss", encounterId: "9999" }, song: { type: "own", title: "Mine" } },
+        { slot: { kind: "dungeon", challengeId: "399", name: "A wrong name" }, song }
+      ]
+    })
+  );
+  const before = setlist(youtube(""));
+  const incoming = listIncoming(shared, before, []);
+  assert.deepEqual(incoming.map(({ state }) => state), ["no-place", "no-place", "new"]);
+  assert.deepEqual(incoming[2].slot, { kind: "dungeon", challengeId: "399", name: "Ruby Life Pools" });
+  const { setlist: after, record } = applyImport(before, shared, [0, 1, 2], [], createId, NOW);
+  assert.deepEqual(Object.keys(after.keySongs.dungeons), ["399"]);
+  assert.deepEqual(after.keySongs.bosses, {});
+  assert.deepEqual([record.changes.length, record.wanted.length], [1, 0]);
+});
+
+test("broken Mythic+ entries are refused", () => {
+  const song = { type: "youtube", video: VIDEO };
+  for (const [slot, badSong] of [
+    [{ kind: "key", id: "constructor" }, song],
+    [{ kind: "key", id: "timed", seconds: -1 }, song],
+    [{ kind: "dungeon", challengeId: "__proto__" }, song],
+    [{ kind: "dungeon", challengeId: 399 }, song],
+    [{ kind: "dungeon-boss" }, song],
+    [{ kind: "key", id: "run" }, { type: "app", app: "spotify" }]
+  ]) {
+    assert.throws(() => readShareCode(forgeSong(badSong, slot)), /damaged|cannot use/);
   }
 });

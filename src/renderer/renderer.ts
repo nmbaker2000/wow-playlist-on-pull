@@ -136,7 +136,6 @@ const playbackVolumeInput = getElement<HTMLInputElement>("#playbackVolume");
 const playbackVolumeValue = getElement<HTMLOutputElement>("#playbackVolumeValue");
 const statusText = getElement<HTMLElement>("#statusText");
 const saveNote = getElement<HTMLElement>("#saveNote");
-const addEncounterButton = getElement<HTMLButtonElement>("#addEncounter");
 const setlist = getElement<HTMLElement>("#setlist");
 const viewButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-view]"));
 const pages = Array.from(document.querySelectorAll<HTMLElement>("[data-page]"));
@@ -273,7 +272,6 @@ async function bootstrap(): Promise<void> {
   testButton.addEventListener("click", () => void testPlaylist());
   testButton.dataset.rehearse = DEFAULT_CUE_ID;
   playbackVolumeInput.addEventListener("input", changePlaybackVolume);
-  addEncounterButton.addEventListener("click", addBoss);
   selectLogButton.addEventListener("click", () => void selectLog());
   discoverLogsButton.addEventListener("click", () => void discoverCombatLogs());
   preloadEnabledInput.addEventListener("change", scheduleSave);
@@ -349,7 +347,6 @@ function showView(view: View): void {
   pages.forEach((page) => {
     page.hidden = page.dataset.page !== view;
   });
-  addEncounterButton.hidden = view !== "setlist";
 }
 
 /* Stage */
@@ -380,7 +377,7 @@ function updateStage(): void {
     listenButton.textContent = "Stop listening";
   } else if (isWatching) {
     stageTitle.textContent = "Listening";
-    stageCopy.textContent = "Music starts on the next boss pull.";
+    stageCopy.textContent = `Music starts on the next boss pull${hasKeySongs() ? " or key" : ""}.`;
     listenButton.textContent = "Stop listening";
   } else {
     stageTitle.textContent = "Not listening";
@@ -505,8 +502,20 @@ function loadCues(settings: Pick<SavedSettings, "defaultPlaylist" | "playlistRul
 }
 
 function isSlotOfCue(slot: WantedSong["slot"], cue: Cue): boolean {
-  if (slot.kind !== "boss") {
-    return cue.id === (slot.kind === "default" ? DEFAULT_CUE_ID : `moment-${slot.id}`);
+  switch (slot.kind) {
+    case "default":
+      return cue.id === DEFAULT_CUE_ID;
+    case "moment":
+    case "key":
+      return cue.id === `${slot.kind}-${slot.id}`;
+    case "dungeon":
+      return cue.id === `key-dungeon-${slot.challengeId}`;
+    case "dungeon-boss":
+      return cue.id === `key-dungeon-boss-${slot.encounterId}`;
+  }
+  // Rows on the other pages can have the name of a raid boss too.
+  if (/^(moment|key)-/.test(cue.id)) {
+    return false;
   }
   return slot.encounterId && cue.encounterId
     ? slot.encounterId === cue.encounterId
@@ -590,6 +599,14 @@ function isSameName(left: string, right: string): boolean {
   return short !== "" && (long === short || long.startsWith(`${short} `));
 }
 
+/** Every page where a song can be picked. */
+function renderSongPages(): void {
+  renderSetlist();
+  renderMoments();
+  renderKeySongs();
+  updateStage();
+}
+
 function renderSetlist(): void {
   const seasons = Array.from(new Set(RAIDS.map((raid) => raid.season))).map((season) => {
     const column = document.createElement("div");
@@ -610,16 +627,18 @@ function renderSetlist(): void {
   const columns = document.createElement("div");
   columns.className = "seasons";
   columns.append(...seasons);
-  setlist.replaceChildren(createCueRow(defaultCue), createShareLine(), columns);
+  setlist.replaceChildren(createCueRow(defaultCue), createSetlistButtons(), columns);
 }
 
-function createShareLine(): HTMLElement {
-  const line = document.createElement("div");
-  line.className = "share-line";
-  const button = createButton("Share or load a setlist", () => void Share.open());
-  button.id = "openShare";
-  line.append(createHint("Hear the same songs as your guild."), button);
-  return line;
+function createSetlistButtons(): HTMLElement {
+  const buttons = document.createElement("div");
+  buttons.className = "buttons setlist-buttons";
+  const share = createButton("Share or load a setlist", () => void Share.open());
+  share.id = "openShare";
+  const add = createButton("Add a boss", addBoss);
+  add.id = "addEncounter";
+  buttons.append(share, add);
+  return buttons;
 }
 
 function createRaidSection(name: string, season: string, cues: Cue[]): HTMLElement {
@@ -1386,9 +1405,7 @@ async function refreshProviderPlaylists(providerId: PlaylistProviderId): Promise
     providerPlaylistOptions.delete(providerId);
     showError(error);
   }
-  renderSetlist();
-  renderMoments();
-  updateStage();
+  renderSongPages();
 }
 
 async function disconnectProviderLibrary(providerId: PlaylistProviderId): Promise<void> {
@@ -1396,8 +1413,7 @@ async function disconnectProviderLibrary(providerId: PlaylistProviderId): Promis
     await window.wowPullPlaylist.disconnectProviderLibrary(providerId);
     providerPlaylistOptions.delete(providerId);
     renderProviderAccounts(await getFreshProviderAccounts());
-    renderSetlist();
-    updateStage();
+    renderSongPages();
     setStatus("Playlists disconnected.");
   } catch (error) {
     showError(error);
