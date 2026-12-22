@@ -179,6 +179,7 @@ contextBridge.exposeInMainWorld("wowPullPlaylist", {
   setPullFeel: async (feel) => feel,
   listSongs: async () => [],
   rehearse: async () => undefined,
+  onLogPath: noop,
   onSongUpdated: noop,
   onRehearsalEnded: noop,
   setTheme: async (theme) => (state.settings.theme = theme),

@@ -242,6 +242,8 @@ function updateFightStage(): void {
   delete dataset.moment;
   style.removeProperty("--fight");
   stopSongButton.hidden = !fight || !(isMomentSong || fight.rehearsal);
+  // A narrow window has room for two buttons.
+  testButton.hidden = !stopSongButton.hidden;
   stopSongButton.textContent = fight?.rehearsal ? "End rehearsal" : "Stop song";
   if (!fight || !(fight.phase !== "idle" || fight.preview || fight.rehearsal)) {
     return;
