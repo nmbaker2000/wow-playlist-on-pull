@@ -22,6 +22,7 @@ import { MomentPlayer } from "./momentPlayer";
 import { createHoldScript, createResumeScript } from "./songTransitions";
 import { PullDetector, PullEvent } from "./pullDetector";
 import { applyPlaybackVolumeToWebContents, normalizePlaybackVolume } from "./playerVolume";
+import { RaidRecap } from "./recap";
 import { appIconPath, appId, appName, applyAppWindowIcon } from "./appIdentity";
 import {
   getPlaylistProvider,
@@ -108,6 +109,12 @@ let settings: AppSettings = createDefaultSettings();
 const desktopAppPlayer = new DesktopAppPlayer({
   controls: new WindowsMediaControls(appId),
   openLink: (link) => shell.openExternal(link)
+});
+
+const raidRecap = new RaidRecap({
+  getMainWindow: () => mainWindow,
+  getLogPath: () => settings.logPath,
+  onError: (error) => sendActivity(`Recap warning: ${error instanceof Error ? error.message : String(error)}`)
 });
 
 const rendererPath = path.join(__dirname, "..", "renderer", "index.html");
@@ -335,6 +342,10 @@ ipcMain.handle("app:start-watching", async () => {
       return;
     }
 
+    raidRecap.acceptPullEvent(pullEvent, {
+      window: playerWindow,
+      playlistTitle: playerStatus === "playing" ? getPlaybackSelection(pullEvent).playlistTitle : undefined
+    });
     mainWindow?.webContents.send("app:pull-event", pullEvent);
 
     if (pullEvent.type === "pull-started") {

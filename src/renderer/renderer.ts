@@ -3,7 +3,7 @@ type DesktopAppId = "spotify" | "apple-music" | "last-used";
 type PlaylistProviderAccountActionId = "youtube-login";
 type PlaylistSelectionSource = "manual" | "account" | "local";
 type AppTheme = "dark" | "light";
-type View = "setlist" | "moments" | "setup";
+type View = "setlist" | "moments" | "recap" | "setup";
 
 interface PlaylistRule {
   id: string;
@@ -334,6 +334,7 @@ function getElement<T extends Element>(selector: string): T {
 }
 
 function showView(view: View): void {
+  document.body.dataset.view = view;
   viewButtons.forEach((button) => {
     if (button.dataset.view === view) {
       button.setAttribute("aria-current", "page");

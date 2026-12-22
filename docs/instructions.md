@@ -37,3 +37,13 @@ Click a boss on the **Setlist** to pick its song. Every live Midnight raid boss 
 ## 4. Start The Pull
 
 Leave the app listening during the raid. When the app sees a pull start in the combat log, it opens the player window and starts the matching song. Use **Test song** before raid to check the default song and the volume.
+
+## 5. Look Back At The Night
+
+Every pull you listen for is saved on your computer and shown under **Recap**. The record on the left becomes the night: each band is one pull, from the rim inwards, as wide as the pull was long. Red bands are kills. Point at a bar next to a boss to light up its band.
+
+**Copy image** puts a picture of the night on the clipboard, ready to paste into Discord. **Save image** writes it to a file. Fill in your guild's name to put it on the record's label.
+
+**Read past combat logs** fills in raids from before you had the app. You can choose several log files at once, and pulls that are already saved are skipped. A combat log does not know what music was playing, so those pulls have no song.
+
+![Recap of a raid night](images/raid-recap.png)

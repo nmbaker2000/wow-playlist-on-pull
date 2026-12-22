@@ -10,6 +10,7 @@ const assets = [
   ["src/renderer/localPlayer.html", "dist/renderer/localPlayer.html"],
   ["src/renderer/moments.css", "dist/renderer/moments.css"],
   ["src/renderer/styles.css", "dist/renderer/styles.css"],
+  ["src/renderer/recap.css", "dist/renderer/recap.css"],
   ["src/renderer/theme.css", "dist/renderer/theme.css"]
 ];
 

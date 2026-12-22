@@ -10,6 +10,7 @@ import type { ProviderPlaylistOption, YouTubeLibraryState } from "./playlistProv
 import type { PlaylistRule, PlaylistRuleSettings } from "./playlistRules";
 import type { CombatLogCandidate } from "./combatLogDiscovery";
 import type { YouTubePrivacyStatus } from "./youtubeSessionPrivacy";
+import type { RecapState } from "./recap";
 
 const fightMusic = {
   get: (): Promise<{ moments: FightMoments; state: FightMusicState }> => ipcRenderer.invoke("fight-music:get"),
@@ -76,7 +77,23 @@ export interface RendererEncounterInfo {
   groupSize?: number;
 }
 
+const recap = {
+  getState: (): Promise<RecapState> => ipcRenderer.invoke("recap:get"),
+  importCombatLogs: (): Promise<number | null> => ipcRenderer.invoke("recap:import"),
+  deleteNight: (nightId: string): Promise<void> => ipcRenderer.invoke("recap:delete-night", nightId),
+  setGuildName: (guildName: string): Promise<void> => ipcRenderer.invoke("recap:set-guild-name", guildName),
+  copyImage: (png: Uint8Array): Promise<void> => ipcRenderer.invoke("recap:copy-image", png),
+  saveImage: (png: Uint8Array, fileName: string): Promise<boolean> =>
+    ipcRenderer.invoke("recap:save-image", png, fileName),
+  onUpdated: (callback: (state: RecapState) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: RecapState) => callback(state);
+    ipcRenderer.on("recap:updated", listener);
+    return () => ipcRenderer.off("recap:updated", listener);
+  }
+};
+
 const api = {
+  recap,
   getState: (): Promise<RendererState> => ipcRenderer.invoke("app:get-state"),
   selectLog: (): Promise<string | null> => ipcRenderer.invoke("app:select-log"),
   selectLocalMedia: (

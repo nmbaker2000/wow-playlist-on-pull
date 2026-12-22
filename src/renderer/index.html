@@ -8,11 +8,13 @@
     <link rel="stylesheet" href="./theme.css" />
     <link rel="stylesheet" href="./moments.css" />
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./recap.css" />
   </head>
   <body data-mood="off">
     <aside class="stage">
       <h1 class="sr-only">Pull Playlist</h1>
       <div class="record" aria-hidden="true">
+        <svg id="recapGrooves" viewBox="-100 -100 200 200"></svg>
         <svg class="label" viewBox="0 0 200 200">
           <defs>
             <path id="labelArc" d="M100 100m-70 0a70 70 0 0 1 140 0" />
@@ -63,12 +65,15 @@
       <nav class="page-nav" aria-label="Pages">
         <button type="button" data-view="setlist" aria-current="page">Setlist</button>
         <button type="button" data-view="moments">Moments</button>
+        <button type="button" data-view="recap">Recap</button>
         <button type="button" data-view="setup">Setup</button>
         <p id="saveNote" role="status"></p>
         <button id="addEncounter" type="button">Add a boss</button>
       </nav>
 
       <div id="setlist" data-page="setlist"></div>
+
+      <div id="recap" data-page="recap" hidden></div>
 
       <div data-page="setup" hidden>
         <section class="setup-group">
@@ -152,5 +157,7 @@
     </main>
     <script src="./moments.js"></script>
     <script src="./renderer.js"></script>
+    <script src="./recapImage.js"></script>
+    <script src="./recap.js"></script>
   </body>
 </html>
