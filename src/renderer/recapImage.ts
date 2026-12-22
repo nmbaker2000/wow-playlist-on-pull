@@ -262,7 +262,7 @@ namespace Recap {
   }
 
   export function formatDuration(durationMs: number): string {
-    const seconds = Math.round(durationMs / 1000);
+    const seconds = Math.floor(durationMs / 1000);
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   }
 

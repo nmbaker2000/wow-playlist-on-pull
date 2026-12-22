@@ -18,9 +18,11 @@ export interface RaidPull {
   song?: RaidSong;
 }
 
+/** About one pull in twelve in real logs ends the moment it starts. The boss only reset, so it is not a wipe. */
+const SHORTEST_PULL_MS = 3_000;
 const SAME_PULL_WINDOW_MS = 1_000;
 
-/** Turns the end of a pull into a saved pull. Returns null when its length cannot be worked out. */
+/** Turns the end of a pull into a saved pull. Returns null for a reset, or when its length cannot be worked out. */
 export function createRaidPull(
   started: PullEvent | null,
   ended: PullEvent,
@@ -38,7 +40,7 @@ export function createRaidPull(
   const loggedDuration = Number(fields[5]);
   const durationMs =
     loggedDuration > 0 ? loggedDuration : startedAt ? endedAt.getTime() - startedAt.getTime() : Number.NaN;
-  if (!Number.isFinite(durationMs) || durationMs <= 0) {
+  if (!Number.isFinite(durationMs) || durationMs < SHORTEST_PULL_MS) {
     return null;
   }
 

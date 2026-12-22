@@ -57,6 +57,14 @@ test("works out the fight length when the log leaves it out", () => {
   assert.equal(pull?.durationMs, 150_000);
 });
 
+test("does not save a boss that reset the moment it was pulled", () => {
+  const pull = readPull(
+    '12/20/2026 21:00:00.000-6  ENCOUNTER_START,3401,"Ula\'tek",16,20,2900',
+    '12/20/2026 21:00:00.004-6  ENCOUNTER_END,3401,"Ula\'tek",16,20,0,16'
+  );
+  assert.equal(pull, null);
+});
+
 test("does not save the same pull twice", () => {
   const live = createPull({ minute: 0, song: { title: "Song" } });
   const { pulls, added } = mergePulls([live], [createPull({ minute: 0 }), createPull({ minute: -30 })]);
