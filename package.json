@@ -21,6 +21,7 @@
     "dev": "npm run build && electron .",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node scripts/run-tests.mjs",
+    "smoke:sources": "npm run build && electron scripts/smoke-music-sources.cjs",
     "smoke:youtube": "npm run build && electron scripts/smoke-youtube-playback.cjs",
     "screenshots:readme": "npm run build && electron scripts/capture-readme-screenshots.cjs"
   },

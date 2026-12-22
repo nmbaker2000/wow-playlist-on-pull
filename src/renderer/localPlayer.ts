@@ -2,6 +2,7 @@ interface LocalMediaTrack {
   title: string;
   originalPath: string;
   fileUrl: string;
+  live?: boolean;
 }
 
 interface LocalPlayerQueueInput {
@@ -24,6 +25,9 @@ let queue: LocalMediaTrack[] = [];
 let currentIndex = 0;
 let currentShuffleEnabled = false;
 let playlistTitle = "";
+let reconnectTimer: number | undefined;
+
+const STREAM_RETRY_MS = 2_000;
 
 function loadQueue(input: LocalPlayerQueueInput): void {
   setVolume(input.volume);
@@ -32,6 +36,10 @@ function loadQueue(input: LocalPlayerQueueInput): void {
   queue = input.shuffleEnabled ? shuffleTracks(input.tracks) : [...input.tracks];
   currentIndex = 0;
   updateQueueMeta();
+  if (input.preloadOnly && queue[0]?.live) {
+    // A live stream cannot be loaded ahead. playFromStart() joins it on the pull.
+    return;
+  }
   loadCurrentTrack();
 
   if (input.preloadOnly) {
@@ -128,7 +136,23 @@ function getSourceLabel(filePath: string): string {
   return folder || "Local files";
 }
 
-audio?.addEventListener("ended", playNextTrack);
+/** Goes to the next track, or for a radio stream that dropped, to the station's next address. */
+function recoverStream(): void {
+  if (!queue[currentIndex]?.live) {
+    playNextTrack();
+    return;
+  }
+
+  window.clearTimeout(reconnectTimer);
+  reconnectTimer = window.setTimeout(() => {
+    currentIndex = (currentIndex + 1) % queue.length;
+    loadCurrentTrack();
+    void audio?.play().catch(() => undefined);
+  }, STREAM_RETRY_MS);
+}
+
+audio?.addEventListener("ended", recoverStream);
+audio?.addEventListener("error", recoverStream);
 for (const eventName of ["play", "pause", "ended", "emptied"]) {
   audio?.addEventListener(eventName, () => {
     document.body.dataset.mood = audio.paused || audio.ended ? "ready" : "playing";

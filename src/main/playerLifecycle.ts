@@ -1,7 +1,7 @@
 import type { PlaylistProviderId } from "./playlistProviders/types";
 
 export type PlayerStatus = "idle" | "preloading" | "ready" | "playing" | "stopped" | "error";
-export type PlaybackRoute = "browser-window" | "local-media";
+export type PlaybackRoute = "browser-window" | "local-media" | "desktop-app";
 
 export interface PlaybackPlanInput {
   preloadEnabled: boolean;
@@ -28,8 +28,11 @@ export function choosePlaybackPlan(input: PlaybackPlanInput): PlaybackPlan {
 }
 
 export function getPlaybackRoute(providerId: PlaylistProviderId): PlaybackRoute {
-  if (providerId === "local") {
+  if (providerId === "local" || providerId === "stream") {
     return "local-media";
+  }
+  if (providerId === "desktop-app") {
+    return "desktop-app";
   }
 
   return "browser-window";
