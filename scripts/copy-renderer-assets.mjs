@@ -13,6 +13,7 @@ const assets = [
   ["src/renderer/songList.css", "dist/renderer/songList.css"],
   ["src/renderer/styles.css", "dist/renderer/styles.css"],
   ["src/renderer/recap.css", "dist/renderer/recap.css"],
+  ["src/renderer/share.css", "dist/renderer/share.css"],
   ["src/renderer/theme.css", "dist/renderer/theme.css"]
 ];
 

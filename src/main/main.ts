@@ -15,6 +15,7 @@ import {
 import { choosePlaybackPlan, getPlaybackRoute, PlayerStatus } from "./playerLifecycle";
 import {
   createDefaultPlaylistRule,
+  hasConfiguredPlaylistSelection,
   migratePlaylistRuleSettings,
   normalizePlaylistSelection,
   PlaylistRule,
@@ -56,6 +57,7 @@ import {
 } from "./youtubeSessionPrivacy";
 import { chooseEnding, isKill, playEnding } from "./pullFeel/pullEnding";
 import { normalizePullFeel } from "./pullFeel/pullFeelSettings";
+import { SetlistSharing } from "./sharing";
 import { ShuffleMemory } from "./pullFeel/shuffleMemory";
 import { SongAnalyzerWindow } from "./pullFeel/songAnalyzerWindow";
 import { type SongCue, SongLibrary } from "./pullFeel/songLibrary";
@@ -161,14 +163,19 @@ const fightMusic = new FightMusic({
 });
 registerFightMusicIpc(ipcMain, fightMusic, {
   getMoments: () => settings.fightMoments,
-  saveMoments: async (moments) => {
-    settings.fightMoments = moments;
-    await persistSettings();
-    void listenToConfiguredSongs();
-    if (tailer !== null && settings.preloadEnabled) {
-      void fightMusic.prepare();
-    }
-  }
+  saveMoments
+});
+
+new SetlistSharing({
+  getMainWindow: () => mainWindow,
+  getSetlist: () => settings,
+  getSeenEncounters: () => settings.seenEncounters,
+  saveSetlist: async ({ defaultPlaylist, playlistRules, fightMoments }) => {
+    await savePlaylists(defaultPlaylist, playlistRules);
+    await saveMoments(fightMoments);
+    fightMusic.momentsChanged();
+  },
+  log: sendActivity
 });
 
 const songAnalyzer = new SongAnalyzerWindow();
@@ -318,15 +325,8 @@ ipcMain.handle(
     nextSettings: Pick<AppSettings, "defaultPlaylist" | "playlistRules" | "preloadEnabled">
   ) => {
     validatePlaylistSettings(nextSettings.defaultPlaylist, nextSettings.playlistRules);
-    const previousSelection = JSON.stringify(getPlaybackSelection(expectedPull));
-    settings.defaultPlaylist = normalizePlaylistSettings(nextSettings.defaultPlaylist);
-    settings.playlistRules = nextSettings.playlistRules.map(normalizePlaylistRule);
     settings.preloadEnabled = nextSettings.preloadEnabled;
-    await persistSettings();
-    void listenToConfiguredSongs();
-    if (JSON.stringify(getPlaybackSelection(expectedPull)) !== previousSelection) {
-      refreshPreload();
-    }
+    await savePlaylists(nextSettings.defaultPlaylist, nextSettings.playlistRules);
     return settings;
   }
 );
@@ -572,6 +572,26 @@ function stopWatchingLog(): void {
 }
 
 /** Finds the drops ahead of time, so a boss's song is ready before its first pull. */
+async function savePlaylists(defaultPlaylist: PlaylistRuleSettings, playlistRules: PlaylistRule[]): Promise<void> {
+  const previousSelection = JSON.stringify(getPlaybackSelection(expectedPull));
+  settings.defaultPlaylist = normalizePlaylistSettings(defaultPlaylist);
+  settings.playlistRules = playlistRules.map(normalizePlaylistRule);
+  await persistSettings();
+  void listenToConfiguredSongs();
+  if (JSON.stringify(getPlaybackSelection(expectedPull)) !== previousSelection) {
+    refreshPreload();
+  }
+}
+
+async function saveMoments(moments: AppSettings["fightMoments"]): Promise<void> {
+  settings.fightMoments = moments;
+  await persistSettings();
+  void listenToConfiguredSongs();
+  if (tailer !== null && settings.preloadEnabled) {
+    void fightMusic.prepare();
+  }
+}
+
 async function listenToConfiguredSongs(): Promise<void> {
   for (const { selection } of [...getPlaylistRules(), ...Object.values(settings.fightMoments)]) {
     if (selection.localMedia) {
@@ -1194,19 +1214,6 @@ function buildPlaybackUrl(pullEvent?: PullEvent): string {
   const rule = selectPlaylistRule(getPlaylistRules(), pullEvent ?? {});
   const provider = getPlaylistProvider(rule.providerId);
   return provider.buildPlaybackUrl(rule.selection);
-}
-
-function hasConfiguredPlaylistSelection(selection: PlaylistRule["selection"]): boolean {
-  if (selection.providerId === "local") {
-    const localMedia = selection.localMedia ?? { filePaths: [], folderPaths: [] };
-    return localMedia.filePaths.length > 0 || localMedia.folderPaths.length > 0;
-  }
-
-  if (selection.providerId === "desktop-app") {
-    return true;
-  }
-
-  return Boolean(selection.playlistUrlOrId.trim() || selection.playlistId);
 }
 
 function getPlaybackSelection(pullEvent?: PullEvent): PlaylistRule["selection"] {

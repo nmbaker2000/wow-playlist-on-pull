@@ -1,0 +1,153 @@
+/* The way in, on the setlist */
+
+.share-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 20px;
+}
+
+/* Share page */
+
+.share-part {
+  display: grid;
+  gap: 14px;
+  padding: 24px 0 32px;
+  border-top: 1px solid var(--line);
+}
+
+.share-part h2,
+#sharePreview h3 {
+  font: 500 27px/1.15 var(--font-title);
+  font-variation-settings: "opsz" 11;
+}
+
+.share-part > p {
+  max-width: 64ch;
+}
+
+.share-paste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+}
+
+textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--field-line);
+  border-radius: 3px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+#shareNote {
+  font-weight: 600;
+}
+
+#shareNote[data-problem="true"] {
+  color: var(--danger);
+}
+
+#shareNote:empty,
+#sharePreview:empty {
+  display: none;
+}
+
+#sharePreview {
+  display: grid;
+  gap: 14px;
+  padding-top: 10px;
+}
+
+.share-undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+}
+
+/* Keeps the songs in line when only some rows have a button. */
+#sharePreview .share-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+}
+
+#sharePreview .share-row button {
+  padding: 0;
+}
+
+.share-row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.share-row label {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 20px minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.share-row label:has(input:enabled) {
+  cursor: pointer;
+}
+
+.share-row input:disabled {
+  visibility: hidden;
+}
+
+.share-row[data-ticked="false"] .cue-boss {
+  color: var(--muted);
+}
+
+.share-song {
+  display: grid;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.share-song .muted {
+  font-size: 14px;
+}
+
+button.primary {
+  background: var(--red);
+  color: #ffffff;
+}
+
+button.primary:hover:not(:disabled) {
+  background: #cc1a35;
+}
+
+/* A song on the setlist that a shared setlist asked for */
+
+.cue[data-wanted="true"] .cue-song {
+  color: var(--accent);
+}
+
+.wanted-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}

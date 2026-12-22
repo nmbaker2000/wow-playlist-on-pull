@@ -162,6 +162,7 @@ const song = (playlistTitle) => ({ ...emptySong, source: "account", playlistId: 
 
 contextBridge.exposeInMainWorld("wowPullPlaylist", {
   recap: { getState: async () => (${JSON.stringify(createRecapState())}), onUpdated: noop },
+  sharing: { getState: async () => ({ wanted: [], lastImport: null }) },
   getState: async () => state,
   selectLog: async () => state.settings.logPath,
   selectLocalMedia: async (_mode, current) => current,

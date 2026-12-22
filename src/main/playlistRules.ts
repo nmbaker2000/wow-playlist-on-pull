@@ -144,6 +144,19 @@ function inferStoredProviderId(
   return normalizeStoredProviderId(selection?.providerId ?? fallbackProviderId);
 }
 
+export function hasConfiguredPlaylistSelection(selection: PlaylistSelection): boolean {
+  if (selection.providerId === "local") {
+    const localMedia = selection.localMedia ?? { filePaths: [], folderPaths: [] };
+    return localMedia.filePaths.length > 0 || localMedia.folderPaths.length > 0;
+  }
+
+  if (selection.providerId === "desktop-app") {
+    return true;
+  }
+
+  return Boolean(selection.playlistUrlOrId.trim() || selection.playlistId);
+}
+
 export function selectPlaylistRule(
   rules: PlaylistRule[],
   pullEvent: Pick<PullEvent, "encounterId" | "encounterName">
@@ -175,7 +188,7 @@ export function selectPlaylistRule(
 }
 
 /** Ignores punctuation and a missing title, so "Chimaerus" matches "Chimaerus, the Undreamt God". */
-function isSameEncounterName(left: string, right: string): boolean {
+export function isSameEncounterName(left: string, right: string): boolean {
   const [short, long] = [normalizeEncounterName(left), normalizeEncounterName(right)].sort(
     (a, b) => a.length - b.length
   );
