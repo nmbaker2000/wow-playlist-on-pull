@@ -153,7 +153,7 @@ export class WindowsMediaControls implements MediaControls {
           command,
           match: APP_ID_PATTERNS[target.appId],
           sourceId: target.sourceId ?? "",
-          ignore: `^${this.ownAppId.replace(/\./g, "\\.")}$`
+          ignore: `^${this.ownAppId.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}$`
         })}\n`
       );
     });
