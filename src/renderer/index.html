@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./recap.css" />
     <link rel="stylesheet" href="./songList.css" />
+    <link rel="stylesheet" href="./share.css" />
   </head>
   <body data-mood="off">
     <aside class="stage">
@@ -73,6 +74,34 @@
       </nav>
 
       <div id="setlist" data-page="setlist"></div>
+
+      <div id="share" data-page="share" hidden>
+        <section class="share-part">
+          <h2>Load a guildmate's setlist</h2>
+          <p class="muted">Paste the message they sent you, or open their file. You see every song before anything changes.</p>
+          <div class="share-paste">
+            <textarea id="shareText" rows="2" aria-label="Message with the setlist" placeholder="PULL1-..." spellcheck="false"></textarea>
+            <button id="openShareFile" type="button">Open file</button>
+          </div>
+          <p id="shareNote" role="status"></p>
+          <div id="sharePreview"></div>
+          <div id="lastImport" class="share-undo" hidden></div>
+        </section>
+        <section id="shareMine" class="share-part">
+          <h2>Share yours</h2>
+          <p class="muted">Guildmates hear these songs on their own pulls. This is all they get: no files, no folder names, no accounts.</p>
+          <label>
+            Name
+            <input id="shareName" type="text" maxlength="60" placeholder="Optional, like Tuesday raid songs" />
+          </label>
+          <div id="shareSongs"></div>
+          <div class="buttons">
+            <button id="copyShare" type="button">Copy for Discord</button>
+            <button id="saveShare" type="button">Save as file</button>
+          </div>
+          <p id="shareSize" class="muted" role="status"></p>
+        </section>
+      </div>
 
       <div id="recap" data-page="recap" hidden></div>
 
@@ -185,6 +214,7 @@
     <script src="./moments.js"></script>
     <script src="./songList.js"></script>
     <script src="./renderer.js"></script>
+    <script src="./share.js"></script>
     <script src="./recapImage.js"></script>
     <script src="./recap.js"></script>
   </body>
