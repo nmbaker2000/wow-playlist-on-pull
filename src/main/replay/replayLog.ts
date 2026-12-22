@@ -5,7 +5,7 @@ import { createInterface } from "node:readline";
 const WRITE_INTERVAL_MS = 50;
 
 /** Reads "11/10/2026 19:09:16.396-6  EVENT,...", or the older form without a year. Returns null for other text. */
-export function parseLogTime(line) {
+export function parseLogTime(line: string): number | null {
   const match = /^(\d+)\/(\d+)(?:\/(\d+))? (\d+):(\d+):(\d+)\.(\d{3})/.exec(line);
   if (!match) {
     return null;
@@ -15,18 +15,25 @@ export function parseLogTime(line) {
   return Date.UTC(+year, +month - 1, +day, +hours, +minutes, +seconds, +milliseconds);
 }
 
+export interface ReplayOptions {
+  /** 2 is twice as fast as it was recorded. */
+  speed?: number;
+  /** Longest wait between two lines before `speed` applies. Shortens the breaks between pulls. */
+  maxGapMs?: number;
+  /** Keep what is already in the file. */
+  append?: boolean;
+  /** Called for each line once it is in the file. */
+  onLine?: (line: string) => void;
+}
+
 /**
  * Adds a recorded combat log to `outputPath` a bit at a time, with the timing it was recorded with, the way the game does.
- *
- * @param {AsyncIterable<string> | Iterable<string>} lines
- * @param {string} outputPath
- * @param {object} [options]
- * @param {number} [options.speed] 2 is twice as fast as it was recorded.
- * @param {number} [options.maxGapMs] Longest wait between two lines before `speed` applies. Shortens the breaks between pulls.
- * @param {boolean} [options.append] Keep what is already in the file.
- * @param {(line: string) => void} [options.onLine] Called for each line once it is in the file.
  */
-export async function replayLines(lines, outputPath, options = {}) {
+export async function replayLines(
+  lines: Iterable<string> | AsyncIterable<string>,
+  outputPath: string,
+  options: ReplayOptions = {}
+): Promise<void> {
   const { speed = 1, maxGapMs = Infinity, append = false, onLine = () => {} } = options;
   if (!(speed > 0)) {
     throw new Error("Speed must be more than 0.");
@@ -37,9 +44,9 @@ export async function replayLines(lines, outputPath, options = {}) {
   }
 
   const startedAt = performance.now();
-  let latestTime = null;
+  let latestTime: number | null = null;
   let logElapsedMs = 0;
-  let waiting = [];
+  let waiting: string[] = [];
 
   const flush = async () => {
     if (waiting.length === 0) {
@@ -48,7 +55,7 @@ export async function replayLines(lines, outputPath, options = {}) {
     const written = waiting;
     waiting = [];
     await appendFile(outputPath, written.map((line) => `${line}\r\n`).join(""));
-    written.forEach(onLine);
+    written.forEach((line) => onLine(line));
   };
 
   let nextFlushAt = startedAt + WRITE_INTERVAL_MS;
@@ -71,11 +78,11 @@ export async function replayLines(lines, outputPath, options = {}) {
   await flush();
 }
 
-export function readLogLines(logPath) {
-  return createInterface({ input: createReadStream(logPath, "utf8"), crlfDelay: Infinity });
+export function readLogLines(logPath: string): AsyncIterable<string> {
+  return createInterface({ input: createReadStream(logPath, { encoding: "utf8" }), crlfDelay: Infinity });
 }
 
-async function sleepUntil(time) {
+async function sleepUntil(time: number): Promise<void> {
   const delay = time - performance.now();
   if (delay > 0) {
     await new Promise((resolve) => setTimeout(resolve, delay));

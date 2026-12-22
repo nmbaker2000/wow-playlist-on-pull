@@ -281,7 +281,8 @@ ipcMain.handle("app:start-watching", async () => {
   detector = new PullDetector();
   tailer = new CombatLogTailer(settings.logPath);
 
-  const handlePullEvent = (pullEvent: PullEvent | null) => {
+  tailer.on("line", (line) => {
+    const pullEvent = detector.acceptLine(line);
     if (!pullEvent) {
       return;
     }
@@ -302,12 +303,11 @@ ipcMain.handle("app:start-watching", async () => {
       });
       sendActivity("Playlist stopped");
     }
-  };
+  });
 
-  tailer.on("line", (line) => handlePullEvent(detector.acceptLine(line)));
-  tailer.on("quiet", () => handlePullEvent(detector.endUnfinishedPull()));
+  tailer.on("quiet", endUnfinishedPull);
   tailer.on("switched", (logPath) => {
-    handlePullEvent(detector.endUnfinishedPull());
+    endUnfinishedPull();
     settings.logPath = logPath;
     void persistSettings();
     mainWindow?.webContents.send("app:log-path", logPath);
@@ -403,6 +403,19 @@ ipcMain.handle("app:disconnect-provider-library", async (_event, providerId: Pla
   mainWindow?.webContents.send("app:provider-accounts", await getProviderAccountStates());
   return state;
 });
+
+/** Stops the song of a pull whose end will not be logged, because the game closed or its log stopped. */
+function endUnfinishedPull(): void {
+  const pullEvent = detector.endUnfinishedPull();
+  if (!pullEvent) {
+    return;
+  }
+
+  mainWindow?.webContents.send("app:pull-event", pullEvent);
+  sendPullActivity(pullEvent);
+  void stopConfiguredPlaylist({ rePreload: settings.preloadEnabled && tailer !== null, closeWindow: false });
+  sendActivity("Playlist stopped");
+}
 
 function stopWatchingLog(): void {
   tailer?.stop();

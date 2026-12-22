@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { readLogLines, replayLines } from "./replay/replayLog.mjs";
+import { readLogLines, replayLines } from "../dist/main/replay/replayLog.js";
 
 const usage = `Plays a recorded combat log into a new file with its original timing, so the app can listen to it like a live raid.
 

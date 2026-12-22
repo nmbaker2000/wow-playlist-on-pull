@@ -3,6 +3,8 @@ const { app, BrowserWindow } = require("electron");
 const { mkdirSync, mkdtempSync, renameSync, writeFileSync } = require("node:fs");
 const { tmpdir } = require("node:os");
 const path = require("node:path");
+const { MadeUpLog } = require("../dist/main/replay/madeUpLog");
+const { replayLines } = require("../dist/main/replay/replayLog");
 
 const DEADLINE_MS = 90_000;
 const START_LIMIT_MS = 4_000;
@@ -51,8 +53,6 @@ app.whenReady().then(run).then(() => finish(), finish);
 const failures = [];
 
 async function run() {
-  const { MadeUpLog } = await import("./replay/madeUpLog.mjs");
-  const { replayLines } = await import("./replay/replayLog.mjs");
   const play = (log, file) => replayLines(log.lines, file, { append: true });
 
   writeFileSync(firstLog, `${new MadeUpLog().pull(ULATEK, 1_000).lines.join("\r\n")}\r\n`);

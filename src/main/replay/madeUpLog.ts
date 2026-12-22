@@ -1,46 +1,59 @@
 /** Builds made-up combat logs in the format of retail 12.1. Use these in tests, never lines from a real log. */
 
+export interface MadeUpBoss {
+  id: number;
+  name: string;
+  difficulty: number;
+  size: number;
+  instanceId: number;
+}
+
+interface PullEnd {
+  kill?: boolean;
+  lengthMs: number;
+}
+
 const START_TIME = Date.UTC(2026, 10, 10, 19, 0, 0);
 
 const RAIDER = 'Player-1-00000001,"Raider01-Testrealm-US",0x514,0x80000000';
 
 export class MadeUpLog {
-  lines = [];
-  #time;
+  readonly lines: string[] = [];
+  private time: number;
 
-  constructor(startTime = START_TIME) {
-    this.#time = startTime;
+  constructor(startTime: number = START_TIME) {
+    this.time = startTime;
     this.version();
   }
 
-  wait(milliseconds) {
-    this.#time += milliseconds;
+  wait(milliseconds: number): this {
+    this.time += milliseconds;
     return this;
   }
 
-  add(payload) {
-    this.lines.push(`${formatLogTime(this.#time)}  ${payload}`);
+  add(payload: string): this {
+    this.lines.push(`${formatLogTime(this.time)}  ${payload}`);
     return this;
   }
 
-  version() {
+  version(): this {
     return this.add("COMBAT_LOG_VERSION,22,ADVANCED_LOG_ENABLED,1,BUILD_VERSION,12.1.5,PROJECT_ID,1");
   }
 
-  zone(raid) {
+  zone(raid: { zone: string; instanceId: number; difficulty: number }): this {
     return this.add(`ZONE_CHANGE,${raid.instanceId},"${raid.zone}",${raid.difficulty}`);
   }
 
-  start(boss) {
+  start(boss: MadeUpBoss): this {
     return this.add(`ENCOUNTER_START,${boss.id},"${boss.name}",${boss.difficulty},${boss.size},${boss.instanceId}`);
   }
 
-  end(boss, { kill = false, lengthMs }) {
+  end(boss: MadeUpBoss, { kill = false, lengthMs }: PullEnd): this {
     return this.add(`ENCOUNTER_END,${boss.id},"${boss.name}",${boss.difficulty},${boss.size},${kill ? 1 : 0},${lengthMs}`);
   }
 
   /** Damage on the boss ten times a second, with its health falling to `endHealth`. */
-  fight(boss, lengthMs, endHealth = 0.5) {
+  fight(boss: MadeUpBoss, lengthMs: number, endHealth = 0.5): this {
     const unit = `Creature-0-1-${boss.instanceId}-1-100-0000000001`;
     const target = `${unit},"${boss.name}",0xa48,0x80000000`;
     const hits = Math.max(1, Math.floor(lengthMs / 100));
@@ -55,16 +68,16 @@ export class MadeUpLog {
     return this;
   }
 
-  pull(boss, lengthMs, options = {}) {
+  pull(boss: MadeUpBoss, lengthMs: number, options: { kill?: boolean } = {}): this {
     return this.start(boss)
       .fight(boss, lengthMs, options.kill ? 0 : 0.5)
       .end(boss, { ...options, lengthMs });
   }
 }
 
-export function formatLogTime(time) {
+export function formatLogTime(time: number): string {
   const date = new Date(time);
-  const pad = (value, length = 2) => String(value).padStart(length, "0");
+  const pad = (value: number, length = 2) => String(value).padStart(length, "0");
   return (
     `${date.getUTCMonth() + 1}/${date.getUTCDate()}/${date.getUTCFullYear()} ` +
     `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}.${pad(date.getUTCMilliseconds(), 3)}-6`

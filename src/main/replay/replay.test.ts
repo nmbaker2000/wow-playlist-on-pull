@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { appendFileSync, mkdtempSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import test from "node:test";
-import { CombatLogTailer } from "../../dist/main/combatLogTailer.js";
-import { PullDetector } from "../../dist/main/pullDetector.js";
-import { MadeUpLog } from "./madeUpLog.mjs";
-import { parseLogTime, replayLines } from "./replayLog.mjs";
+import test, { type TestContext } from "node:test";
+import { CombatLogTailer, type CombatLogTailerOptions } from "../combatLogTailer";
+import { PullDetector, type PullEvent } from "../pullDetector";
+import { MadeUpLog } from "./madeUpLog";
+import { parseLogTime, replayLines } from "./replayLog";
 
 const ULATEK = { id: 3492, name: "Ula'tek", difficulty: 16, size: 20, instanceId: 3004 };
 const SSZORAK = { id: 3420, name: "Sszorak", difficulty: 15, size: 25, instanceId: 3004 };
@@ -14,8 +14,8 @@ const OLD_LOG = "WoWCombatLog-111026_190000.txt";
 const NEW_LOG = "WoWCombatLog-111126_190000.txt";
 
 test("reads log times with and without a year", () => {
-  assert.equal(parseLogTime("11/10/2026 19:09:16.396-6  ZONE_CHANGE,1") - parseLogTime("11/10/2026 19:09:15.000-6  X"), 1_396);
-  assert.equal(parseLogTime("5/7 21:32:18.123  X") - parseLogTime("5/7 21:32:18.000  X"), 123);
+  assert.equal(parseLogTime("11/10/2026 19:09:16.396-6  ZONE_CHANGE,1"), Date.UTC(2026, 10, 10, 19, 9, 16, 396));
+  assert.equal(parseLogTime("5/7 21:32:18.123  X"), Date.UTC(2000, 4, 7, 21, 32, 18, 123));
   assert.equal(parseLogTime("nothing"), null);
 });
 
@@ -148,41 +148,46 @@ test("reports a missing folder", async (t) => {
 });
 
 /** Joins the log reader and the pull detector the way the app does. */
-function setUp(t, options = {}) {
+function setUp(t: TestContext, options: CombatLogTailerOptions = {}) {
   const folder = mkdtempSync(path.join(tmpdir(), "replay-test-"));
-  const events = [];
-  const errors = [];
+  const events: string[] = [];
+  const errors: string[] = [];
   const detector = new PullDetector();
-  let tailer;
+  let tailer: CombatLogTailer | undefined;
   t.after(() => {
     tailer?.stop();
     rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
-  const addPullEvent = (event) => event && events.push(`${event.type} ${event.encounterName}`);
-  const start = async (logPath) => {
-    tailer = new CombatLogTailer(logPath, { readIntervalMs: 10, folderScanIntervalMs: 20, ...options });
-    tailer.on("line", (line) => addPullEvent(detector.acceptLine(line)));
-    tailer.on("quiet", () => addPullEvent(detector.endUnfinishedPull()));
-    tailer.on("switched", (nextPath) => {
+  const addPullEvent = (event: PullEvent | null) => {
+    if (event) {
+      events.push(`${event.type} ${event.encounterName}`);
+    }
+  };
+  const start = async (logPath: string) => {
+    const nextTailer = new CombatLogTailer(logPath, { readIntervalMs: 10, folderScanIntervalMs: 20, ...options });
+    nextTailer.on("line", (line) => addPullEvent(detector.acceptLine(line)));
+    nextTailer.on("quiet", () => addPullEvent(detector.endUnfinishedPull()));
+    nextTailer.on("switched", (nextPath) => {
       addPullEvent(detector.endUnfinishedPull());
       events.push(`switched ${path.basename(nextPath)}`);
     });
-    tailer.on("error", (error) => errors.push(error.message));
-    await tailer.start();
+    nextTailer.on("error", (error) => errors.push(error.message));
+    tailer = nextTailer;
+    await nextTailer.start();
   };
   return { folder, events, errors, start };
 }
 
-function toText(log) {
+function toText(log: MadeUpLog): string {
   return `${log.lines.join("\r\n")}\r\n`;
 }
 
-function sleep(milliseconds) {
+function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-async function waitFor(isDone, limitMs = 5_000) {
+async function waitFor(isDone: () => boolean, limitMs = 5_000): Promise<void> {
   const startedAt = Date.now();
   while (!isDone() && Date.now() - startedAt < limitMs) {
     await sleep(5);

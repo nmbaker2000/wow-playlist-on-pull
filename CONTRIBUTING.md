@@ -23,7 +23,7 @@ npm run smoke:raid
 
 `npm run smoke:raid` opens the app and plays made-up raids to it. To hear a raid you recorded, use `npm run replay`, which writes a combat log into a folder with its original timing. Run it without arguments to see how.
 
-Never commit lines from a real combat log, because they name other players. Build made-up ones with `scripts/replay/madeUpLog.mjs`.
+Never commit lines from a real combat log, because they name other players. Build made-up ones with `src/main/replay/madeUpLog.ts`.
 
 For a local Windows installer build:
 
