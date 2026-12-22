@@ -133,7 +133,9 @@ export class FightTracker {
   }
 
   private end(pullEvent: PullEvent, now: number): FightEvent {
-    const fields = parseCombatLogLine(pullEvent.rawLine)?.fields ?? [];
+    const parsed = parseCombatLogLine(pullEvent.rawLine);
+    // Only a real end line has a result. A pull can also be ended without one.
+    const fields = parsed?.eventName === "ENCOUNTER_END" ? parsed.fields : [];
     const outcome = fields[4] === "1" ? "kill" : fields[4] === "0" ? "wipe" : null;
     const endedAt = parseLogTime(pullEvent.timestamp, now);
     const loggedMs = Number(fields[5]);
