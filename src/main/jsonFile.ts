@@ -3,8 +3,8 @@ import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
 const writes = new Map<string, Promise<void>>();
-/** Virus scanners and backup apps can hold a file on Windows for a moment. */
-const RETRY_DELAYS_MS = [20, 50, 100, 250, 500];
+/** Something else, such as a virus scanner, can hold a file on Windows. On a busy PC that can last over a second. */
+const RETRY_DELAYS_MS = [20, 50, 100, 250, 500, 1_000, 2_000, 4_000];
 const BUSY_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
 
 /** Writes one version at a time and swaps it in whole, so a crash cannot leave half a file. */
