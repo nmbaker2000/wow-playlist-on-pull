@@ -36,6 +36,12 @@ Click a boss on the **Setlist** to pick its song. Every live Midnight raid boss 
 
 Each of your own files shows a waveform once the app has listened to it. The red line is where the song starts on a pull, which is the drop unless you drag it. **Reset** goes back to the drop, and **Test** plays the song the way a pull would. Press the same button again to hear how it ends.
 
+### Share them with your guild
+
+Click **Share or load a setlist** on the Setlist page. Untick anything you want to keep to yourself, then choose **Copy for Discord** or **Save as file**.
+
+To load a setlist, paste the whole message, or open the file, on the same page. Use **Try it** to hear a song first. Bosses that already have a song keep it unless you tick them. Songs marked **Pick yours** on the setlist are files your guildmate could not send, so pick your own copy. **Undo** takes the last setlist back.
+
 ## 4. Start The Pull
 
 Leave the app listening during the raid. When the app sees a pull start in the combat log, it opens the player window and starts the matching song. Use **Test song** before raid to check the default song and the volume, or on a boss to check its own song.

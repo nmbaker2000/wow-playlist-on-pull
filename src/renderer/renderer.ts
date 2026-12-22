@@ -3,7 +3,8 @@ type DesktopAppId = "spotify" | "apple-music" | "last-used";
 type PlaylistProviderAccountActionId = "youtube-login";
 type PlaylistSelectionSource = "manual" | "account" | "local";
 type AppTheme = "dark" | "light";
-type View = "setlist" | "moments" | "recap" | "setup";
+type View = "setlist" | "share" | "moments" | "recap" | "setup";
+type WantedSong = import("../main/sharing").SharingState["wanted"][number];
 
 interface PlaylistRule {
   id: string;
@@ -97,6 +98,8 @@ interface Raid {
   bosses: RaidBoss[];
 }
 
+type SavedSettings = Awaited<ReturnType<Window["wowPullPlaylist"]["getState"]>>["settings"];
+
 interface RaidBoss {
   name: string;
   /** Other names the combat log or an older setlist may use. */
@@ -165,6 +168,8 @@ let defaultCue: Cue = createCue({ id: DEFAULT_CUE_ID });
 let bossCues: Cue[] = [];
 /** Bosses from before Midnight. Kept off the setlist, but songs saved for them still play. */
 let olderCues: Cue[] = [];
+/** Songs from a shared setlist that did not travel, so they still have to be picked. */
+let wantedSongs: WantedSong[] = [];
 let openCueId: string | null = null;
 let awaitingProviderSignIn = false;
 let currentTheme: AppTheme = "dark";
@@ -246,12 +251,8 @@ async function bootstrap(): Promise<void> {
   const { settings, ...state } = await window.wowPullPlaylist.getState();
   providers = state.providers;
   isWatching = state.isWatching;
-  defaultCue = createCue({ id: DEFAULT_CUE_ID, selection: settings.defaultPlaylist.selection });
-  bossCues = RAIDS.flatMap((raid) =>
-    raid.bosses.map((boss) => createCue({ encounterName: boss.name, listed: true }))
-  );
-  settings.playlistRules.forEach(addSavedRule);
-  mergeSeenEncounters(settings.seenEncounters);
+  wantedSongs = (await window.wowPullPlaylist.sharing.getState()).wanted;
+  loadCues(settings);
 
   setTheme(settings.theme);
   logPathInput.value = settings.logPath ?? "";
@@ -338,7 +339,7 @@ function getElement<T extends Element>(selector: string): T {
 function showView(view: View): void {
   document.body.dataset.view = view;
   viewButtons.forEach((button) => {
-    if (button.dataset.view === view) {
+    if (button.dataset.view === (view === "share" ? "setlist" : view)) {
       button.setAttribute("aria-current", "page");
     } else {
       button.removeAttribute("aria-current");
@@ -485,6 +486,31 @@ function getErrorMessage(error: unknown): string {
 
 /* Setlist */
 
+/** Fills the setlist from saved settings. */
+function loadCues(settings: Pick<SavedSettings, "defaultPlaylist" | "playlistRules" | "seenEncounters">): void {
+  defaultCue = createCue({ id: DEFAULT_CUE_ID, selection: settings.defaultPlaylist.selection });
+  bossCues = RAIDS.flatMap((raid) =>
+    raid.bosses.map((boss) => createCue({ encounterName: boss.name, listed: true }))
+  );
+  olderCues = [];
+  settings.playlistRules.forEach(addSavedRule);
+  mergeSeenEncounters(settings.seenEncounters);
+  for (const { slot } of wantedSongs) {
+    if (slot.kind === "boss" && !isOlderEncounter(slot.encounterId ?? "") && !bossCues.some((cue) => isSlotOfCue(slot, cue))) {
+      bossCues.push(createCue(slot));
+    }
+  }
+}
+
+function isSlotOfCue(slot: WantedSong["slot"], cue: Cue): boolean {
+  if (slot.kind !== "boss") {
+    return cue.id === (slot.kind === "default" ? DEFAULT_CUE_ID : `moment-${slot.id}`);
+  }
+  return slot.encounterId && cue.encounterId
+    ? slot.encounterId === cue.encounterId
+    : Boolean(slot.encounterName) && isSameBoss(cue, slot.encounterName ?? "");
+}
+
 function createCue(input: Partial<Cue>): Cue {
   return {
     id: input.id ?? createRuleId(),
@@ -582,7 +608,16 @@ function renderSetlist(): void {
   const columns = document.createElement("div");
   columns.className = "seasons";
   columns.append(...seasons);
-  setlist.replaceChildren(createCueRow(defaultCue), columns);
+  setlist.replaceChildren(createCueRow(defaultCue), createShareLine(), columns);
+}
+
+function createShareLine(): HTMLElement {
+  const line = document.createElement("div");
+  line.className = "share-line";
+  const button = createButton("Share or load a setlist", () => void Share.open());
+  button.id = "openShare";
+  line.append(createHint("Hear the same songs as your guild."), button);
+  return line;
 }
 
 function createRaidSection(name: string, season: string, cues: Cue[]): HTMLElement {
@@ -626,8 +661,14 @@ function createCueRow(cue: Cue, options?: CueRowOptions): HTMLElement {
   const song = document.createElement("span");
   song.className = "cue-song";
   line.append(boss, song);
+  const wanted = wantedSongs.find(({ slot }) => isSlotOfCue(slot, cue));
+  const wantedNote = document.createElement("div");
+  wantedNote.className = "wanted-note";
 
   const updateLine = () => {
+    const isWanted = wanted !== undefined && wantedSongs.includes(wanted) && !hasConfiguredPlaylistSelection(cue.selection);
+    row.dataset.wanted = String(isWanted);
+    wantedNote.hidden = !isWanted;
     boss.textContent =
       cue === defaultCue
         ? "Default song"
@@ -636,7 +677,9 @@ function createCueRow(cue: Cue, options?: CueRowOptions): HTMLElement {
     row.dataset.empty = String(isEmpty);
     song.textContent = !isEmpty
       ? `${getSongName(cue.selection)}${cue.selection.shuffleEnabled ? ", shuffled" : ""}`
-      : options?.emptyText ?? (cue === defaultCue ? "Pick a song" : "Default");
+      : isWanted
+        ? `Pick yours: ${wanted.title}`
+        : options?.emptyText ?? (cue === defaultCue ? "Pick a song" : "Default");
   };
   updateLine();
 
@@ -649,6 +692,23 @@ function createCueRow(cue: Cue, options?: CueRowOptions): HTMLElement {
     updateStage();
     scheduleSave();
   }, options);
+  if (wanted) {
+    const text = document.createElement("p");
+    text.textContent = `The shared setlist has ${wanted.title} here. That song could not come along, so pick your own copy.`;
+    wantedNote.append(
+      text,
+      createButton("Skip it", () => {
+        void window.wowPullPlaylist.sharing
+          .forgetWanted(wanted.key)
+          .then((state) => {
+            wantedSongs = state.wanted;
+            updateLine();
+          })
+          .catch(showError);
+      })
+    );
+    editor.prepend(wantedNote);
+  }
   const showEditor = (isOpen: boolean) => {
     editor.hidden = !isOpen;
     line.setAttribute("aria-expanded", String(isOpen));

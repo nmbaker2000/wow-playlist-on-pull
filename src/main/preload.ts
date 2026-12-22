@@ -13,6 +13,8 @@ import type { YouTubePrivacyStatus } from "./youtubeSessionPrivacy";
 import type { PullFeel } from "./pullFeel/pullFeelSettings";
 import type { SongInfo } from "./pullFeel/songLibrary";
 import type { RecapState } from "./recap";
+import type { SharePreview, SharingState } from "./sharing";
+import type { OutgoingItem } from "./sharing/setlistImport";
 
 const fightMusic = {
   get: (): Promise<{ moments: FightMoments; state: FightMusicState }> => ipcRenderer.invoke("fight-music:get"),
@@ -95,8 +97,24 @@ const recap = {
   }
 };
 
+const sharing = {
+  getState: (): Promise<SharingState> => ipcRenderer.invoke("sharing:get"),
+  listSongs: (): Promise<OutgoingItem[]> => ipcRenderer.invoke("sharing:list"),
+  /** The message for a chat, with the songs that have these keys. */
+  createMessage: (name: string, keys: string[]): Promise<string> => ipcRenderer.invoke("sharing:create", name, keys),
+  copyMessage: (name: string, keys: string[]): Promise<void> => ipcRenderer.invoke("sharing:copy", name, keys),
+  saveFile: (name: string, keys: string[]): Promise<boolean> => ipcRenderer.invoke("sharing:save", name, keys),
+  openFile: (): Promise<string | null> => ipcRenderer.invoke("sharing:open"),
+  read: (text: string): Promise<SharePreview> => ipcRenderer.invoke("sharing:read", text),
+  apply: (text: string, indexes: number[]): Promise<void> => ipcRenderer.invoke("sharing:apply", text, indexes),
+  /** Takes back the newest setlist. Returns how many songs were left alone because they changed since. */
+  undo: (): Promise<number> => ipcRenderer.invoke("sharing:undo"),
+  forgetWanted: (key: string): Promise<SharingState> => ipcRenderer.invoke("sharing:forget", key)
+};
+
 const api = {
   recap,
+  sharing,
   getState: (): Promise<RendererState> => ipcRenderer.invoke("app:get-state"),
   selectLog: (): Promise<string | null> => ipcRenderer.invoke("app:select-log"),
   selectLocalMedia: (

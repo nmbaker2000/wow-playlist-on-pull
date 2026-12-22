@@ -103,6 +103,16 @@ A moment with no song changes nothing. **Rehearse** on the same page plays a who
 
 The game writes its combat log in batches, so a song can start a little after the moment itself.
 
+## Sharing A Setlist
+
+**Share or load a setlist**, on the Setlist page, turns your songs into a message for Discord or a small file. A guildmate pastes it in the same place, and hears the same songs on the same bosses from their own combat log.
+
+- You tick what to share. The message holds boss names, song names, and links to YouTube, Spotify and public radio. It never holds file paths, folder names, accounts or sign-in data.
+- Your own files cannot travel. Your guildmate sees the song's name on the setlist and picks their own copy. Personal YouTube lists, and radio links that hold a key or a password, also stay with you.
+- Loading shows every song first. Songs that would replace yours start unticked, and **Undo** puts your old songs back, also after a restart.
+
+Nothing is uploaded: the setlist is inside the message itself. Only the songs you choose are saved, and the app refuses codes with anything else in them, such as links to devices on your home network.
+
 ## Developing
 
 Use Node.js 22.12 or newer.
@@ -128,6 +138,7 @@ These run the real app with made-up combat logs.
 - `npm run smoke:raid` plays raids to it: kills, wipes, a missing end, a new log file and an archived one.
 - `npm run smoke:night` turns every feature on at once and checks which songs can be heard.
 - `npm run smoke:pulls` checks what the player does on wipes, kills and quick repulls. It takes about three minutes.
+- `npm run smoke:sharing` shares a setlist from one copy of the app, loads it in another and pulls bosses there.
 - `npm run smoke:sources` uses stand-ins for a radio station and Spotify.
 
 Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube, local media, music apps, and radio or audio links. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
