@@ -190,8 +190,7 @@ const scenarios = {
     await hear("ulatek");
     end(ULATEK, false, 2_000);
     start(ULATEK);
-    await hear("ulatek");
-    await wait(1_000);
+    await wait(2_000);
     await hear("ulatek");
     end(ULATEK, false, 2_000);
     await hearNothing();

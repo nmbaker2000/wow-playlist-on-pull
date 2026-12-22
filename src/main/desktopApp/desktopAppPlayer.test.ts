@@ -136,25 +136,6 @@ test("reports a link that Spotify opens without playing", async () => {
   await assert.rejects(player.start(select({ playlistUrlOrId: TRACK_LINK })), /did not start playing it/);
 });
 
-test("holds the song for a moment and picks the same app up again", async () => {
-  const { app, player } = createPlayer();
-  await player.start(select({ desktopApp: "last-used" }));
-  await player.hold();
-  assert.equal(app.playing, false);
-  await player.resume();
-  assert.equal(app.playing, true);
-  assert.deepEqual(app.log, ["play", "pause Spotify.exe", "play Spotify.exe"]);
-});
-
-test("a moment that ends after the pull does not start the app again", async () => {
-  const { app, player } = createPlayer();
-  await player.start(select());
-  await player.hold();
-  await player.stop();
-  await player.resume();
-  assert.equal(app.playing, false);
-});
-
 test("names its song only while it is the one playing", async () => {
   const { player } = createPlayer();
   assert.equal(await player.readSong(), null);

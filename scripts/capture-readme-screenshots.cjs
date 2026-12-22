@@ -219,12 +219,10 @@ contextBridge.exposeInMainWorld("wowPullPlaylist", {
   fightMusic: {
     get: async () => ({
       moments: {
-        bloodlust: { selection: song("Forty Seconds of Thunder") },
-        finalPush: { selection: song("Finish Him"), healthPercent: 10 },
         kill: { selection: song("Champagne Hour"), seconds: 60 },
         wipe: { selection: emptySong, seconds: 15 }
       },
-      state: { phase: "idle", cue: "none", rehearsal: false, preview: null }
+      state: { phase: "idle", cue: null, outcome: null, rehearsal: false, isPreview: false }
     }),
     save: async () => undefined,
     onState: noop
@@ -284,7 +282,7 @@ async function main() {
   await capture(window, "playlist-providers.png");
 
   await click(window, '[data-view="moments"]');
-  await click(window, "#momentList .cue:nth-child(2) .cue-line");
+  await click(window, "#momentList .cue:nth-child(1) .cue-line");
   await capture(window, "moments.png");
 
   window.destroy();

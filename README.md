@@ -39,7 +39,7 @@ Then open WoW Pull Playlist and:
 1. In **Setup**, select the active combat log file. It is usually under `World of Warcraft\_retail_\Logs` and starts with `WoWCombatLog`. You only do this once: the game starts a new file each session, and the app moves to the newest one in that folder by itself.
 2. In **Setlist**, pick a default song.
 3. Optionally give a boss its own song. Every live Midnight raid boss is on the setlist.
-4. Optionally give **Moments** their own songs: a kill and a wipe.
+4. Optionally pick songs for a boss kill and a wipe in **Moments**.
 5. Click **Start listening** before the pull.
 
 After the raid, **Recap** shows the night: pulls, wipes and kills for each boss, the song that was playing on each kill, and an image to share with your guild.
@@ -93,13 +93,15 @@ That protection is best effort. It is not a guarantee that YouTube ads will be r
 
 ## Moments
 
-![Songs for a kill and a wipe](docs/images/moments.png)
+![Songs for a boss kill and a wipe](docs/images/moments.png)
 
-- **Boss kill** and **Wipe** play after the fight, for as long as you choose or until the next pull. Wipes under 15 seconds count as resets and stay quiet.
+**Boss kill** and **Wipe** play after the fight, for as long as you choose or until the next pull. Wipes under 15 seconds count as resets and stay quiet. A moment with no song stays silent.
 
-A moment with no song changes nothing. **Rehearse** on the same page plays a short made-up fight, so you can hear your songs without the game.
+**Rehearse** on the same page plays a made-up fight in 20 seconds, so you can hear your songs without the game.
 
-There are no songs for Bloodlust or boss health. Since patch 10.2 the game holds those log lines back during a fight, so a song would start late or after the fight. Pulls, kills and wipes are written within about a second.
+After a wipe the app shows how much health the boss had left. That needs Advanced Combat Logging, which is in the game under Options, System, Network.
+
+Songs cannot follow Bloodlust or boss health. The game writes the start and end of a fight to its log at once, but holds most other lines back until later, so that programs cannot react to a fight while it is going on.
 
 ## Developing
 
