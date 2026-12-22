@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Security updates only. Raise this limit to also get routine version updates.
+    open-pull-requests-limit: 0
+    groups:
+      # Major upgrades are left out so a breaking one gets its own pull request
+      # and cannot hold up the rest.
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
