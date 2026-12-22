@@ -260,6 +260,7 @@ async function bootstrap(): Promise<void> {
   playbackVolumeInput.value = String(Math.round(normalizeVolume(settings.playbackVolume) * 100));
   updatePlaybackVolumeValue();
   preloadEnabledInput.checked = settings.preloadEnabled;
+  setUpPullFeel(settings.pullFeel, showError);
   renderProviderAccounts(state.providerAccounts);
   renderSetlist();
   updateStage();
@@ -269,6 +270,7 @@ async function bootstrap(): Promise<void> {
   });
   listenButton.addEventListener("click", () => void takeNextStep());
   testButton.addEventListener("click", () => void testPlaylist());
+  testButton.dataset.rehearse = DEFAULT_CUE_ID;
   playbackVolumeInput.addEventListener("input", changePlaybackVolume);
   addEncounterButton.addEventListener("click", addBoss);
   selectLogButton.addEventListener("click", () => void selectLog());
@@ -441,8 +443,7 @@ async function stopWatching(): Promise<void> {
 async function testPlaylist(): Promise<void> {
   try {
     await saveSettings();
-    setStatus(`Testing ${getSongName(defaultCue.selection)}`);
-    await window.wowPullPlaylist.testPlaylist();
+    await toggleRehearsal(DEFAULT_CUE_ID, defaultCue.selection);
   } catch (error) {
     showError(error);
   }
@@ -733,7 +734,7 @@ function createCueEditor(cue: Cue, onChange: () => void, options?: CueRowOptions
     const actions = document.createElement("div");
     actions.className = "cue-actions";
     actions.append(
-      ...(options?.actions ?? []),
+      ...(options?.actions ?? [createRehearseButton(cue.id, "Test song", () => cue.selection, showError)]),
       createButton(cue.listed || cue.seen ? "Clear song" : "Remove boss", () => {
         if (cue.listed || cue.seen) {
           cue.selection = createEmptySelection(cue.selection.providerId, false);
@@ -764,7 +765,9 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
     const nameInput = createInput("", cue.selection.playlistTitle ?? "");
     nameInput.maxLength = 80;
     const nameLabel = createLabel("Playlist name", nameInput);
+    const songs = createSongList(() => getLocalMedia(cue.selection), showError);
     const updateFields = () => {
+      songs.refresh();
       summary.textContent = getLocalMediaSummary(getLocalMedia(cue.selection));
       nameInput.placeholder = getLocalMediaName(getLocalMedia(cue.selection));
       nameLabel.hidden = !hasConfiguredPlaylistSelection(cue.selection);
@@ -802,7 +805,7 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
         setLocalMedia({ filePaths: [], folderPaths: [] });
       })
     );
-    fields.append(summary, buttons, nameLabel);
+    fields.append(summary, buttons, songs.element, nameLabel);
     return;
   }
 
@@ -869,7 +872,7 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
     });
     fields.append(createLabel("From your playlists", picker));
   }
-  fields.append(linkLabel);
+  fields.append(linkLabel, createStartAtField(linkInput, linkLabel, useLink));
 }
 
 function renderDesktopAppFields(fields: HTMLElement, cue: Cue, onChange: () => void): void {

@@ -8,7 +8,8 @@ const { replayLines } = require("../dist/main/replay/replayLog");
 
 const DEADLINE_MS = 90_000;
 const START_LIMIT_MS = 4_000;
-const STOP_LIMIT_MS = 2_000;
+/** A kill fades out over 2.5 seconds. */
+const STOP_LIMIT_MS = 4_000;
 /** Long enough for the app to get the default song ready again between pulls. */
 const BREAK_MS = 1_500;
 

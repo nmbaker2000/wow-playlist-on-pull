@@ -15,7 +15,7 @@ interface MomentOptions {
 const momentList = getMomentElement("#momentList");
 const momentNote = getMomentElement("#momentNote");
 const stopSongButton = getMomentElement("#stopSong") as HTMLButtonElement;
-const rehearseButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-rehearse]"));
+const rehearseButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-rehearse-fight]"));
 
 const FINAL_PUSH_CHOICES = [5, 10, 15, 20, 30];
 const SONG_LENGTH_CHOICES: Array<[seconds: number, text: string]> = [
@@ -64,7 +64,7 @@ async function loadMoments(): Promise<void> {
     void (fight?.rehearsal ? api.stopRehearsal() : api.stopSong()).catch(showMomentError);
   });
   rehearseButtons.forEach((button) => {
-    button.addEventListener("click", () => void rehearse(button.dataset.rehearse as "kill" | "wipe"));
+    button.addEventListener("click", () => void rehearse(button.dataset.rehearseFight as "kill" | "wipe"));
   });
 
   const loaded = await api.get();

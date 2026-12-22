@@ -119,6 +119,7 @@ const state = {
       { encounterId: "3402", encounterName: "Sszorak", difficultyId: 15, groupSize: 20 },
       { encounterId: "3403", encounterName: "The Twin Fangs", difficultyId: 15, groupSize: 20 }
     ],
+    pullFeel: { startAtDrop: true, evenLoudness: true, ending: "record", hidePlayer: false },
     preloadEnabled: true,
     playbackVolume: 0.72
   },
@@ -175,6 +176,11 @@ contextBridge.exposeInMainWorld("wowPullPlaylist", {
   ],
   saveSettings: async (settings) => Object.assign(state.settings, settings),
   setPlaybackVolume: async (volume) => (state.settings.playbackVolume = volume),
+  setPullFeel: async (feel) => feel,
+  listSongs: async () => [],
+  rehearse: async () => undefined,
+  onSongUpdated: noop,
+  onRehearsalEnded: noop,
   setTheme: async (theme) => (state.settings.theme = theme),
   saveOAuthCredentials: async (credentials) => credentials,
   startWatching: async () => ({ isWatching: true }),

@@ -39,6 +39,7 @@ function createHarness() {
     resumePullSong: () => calls.push("resume"),
     startPullSong: async () => void calls.push("start pull"),
     stopPullSong: async () => void calls.push("stop pull"),
+    stopTest: async () => undefined,
     publish: (state) => states.push(state),
     log: () => undefined,
     reportError: () => calls.push("error")

@@ -54,6 +54,15 @@ Supported playback sources:
 - Spotify, Apple Music, or whichever music app you used last. See [Music apps](#music-apps).
 - Internet radio (`.pls`, `.m3u`, or the stream itself) and links straight to an audio file. HLS streams (`.m3u8`) do not play.
 
+What happens around a pull:
+
+- The app listens to your own files ahead of time, finds the drop in each song, and starts there. Open a song on the setlist to see its waveform and drag the start somewhere else. A single YouTube video can start at a time you type in.
+- Your own files play at the same loudness, matched to YouTube.
+- On a wipe the record slows to a stop, and on a kill the music fades out. You can change this under **The pull** in **Setup**.
+- Shuffle remembers what it played across wipes and restarts, so the same song does not open two pulls in a row.
+- After a wipe the same boss's song is loaded again right away, so the next pull starts at once.
+- The player opens without taking the keyboard from the game, and can stay hidden.
+
 For YouTube playback without ads, sign in with a YouTube Premium account from the YouTube section in Setup. The app reuses that local browser session for playback.
 
 ## Music Apps
@@ -108,14 +117,18 @@ Useful commands:
 ```powershell
 npm run typecheck
 npm run test
-npm run smoke:sources
 npm run build
 npm run dist:win
 ```
 
-`npm run smoke:sources` plays pulls from a made-up combat log through the real app, with stand-ins for a radio station and Spotify.
-
 `npm run dist:win` writes the Windows installer to `release/`.
+
+These run the real app with made-up combat logs.
+
+- `npm run smoke:raid` plays raids to it: kills, wipes, a missing end, a new log file and an archived one.
+- `npm run smoke:night` turns every feature on at once and checks which songs can be heard.
+- `npm run smoke:pulls` checks what the player does on wipes, kills and quick repulls. It takes about three minutes.
+- `npm run smoke:sources` uses stand-ins for a radio station and Spotify.
 
 Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube, local media, music apps, and radio or audio links. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
 

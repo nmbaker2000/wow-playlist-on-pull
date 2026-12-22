@@ -41,3 +41,11 @@ jobs:
       - name: Play music sources through the real app
         timeout-minutes: 5
         run: npm run smoke:sources
+
+      - name: Play a raid night with every feature on
+        timeout-minutes: 5
+        run: npm run smoke:night
+
+      - name: Check wipes, kills and quick repulls
+        timeout-minutes: 6
+        run: npm run smoke:pulls

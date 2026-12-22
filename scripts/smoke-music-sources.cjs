@@ -70,8 +70,12 @@ async function runStandInApp() {
 }
 
 async function runSmokeTest() {
-  setTimeout(() => fail(new Error("Smoke test took too long.")), 70_000).unref();
+  setTimeout(() => fail(new Error("Smoke test took too long.")), 110_000).unref();
   writeFileSync(songPath, createWav(120));
+  const bloodlustPath = path.join(folder, "bloodlust.wav");
+  const bloodlust = createWav(4);
+  bloodlust.writeUInt32LE(bloodlust.length - 44, 40);
+  writeFileSync(bloodlustPath, bloodlust);
   writeFileSync(logPath, "12/21 20:00:00.000  COMBAT_LOG_VERSION,22,ADVANCED_LOG_ENABLED,1\n");
 
   let listeners = 0;
@@ -119,7 +123,12 @@ async function runSmokeTest() {
         createRule("9001", "Backup Boss", { providerId: "stream", playlistUrlOrId: `${host}/station.pls` }),
         createRule("9002", "Spotify Boss", { providerId: "desktop-app", playlistUrlOrId: "", desktopApp: "spotify" })
       ],
-      preloadEnabled: true
+      preloadEnabled: true,
+      fightMoments: {
+        bloodlust: {
+          selection: { providerId: "local", source: "local", playlistUrlOrId: "", localMedia: { filePaths: [bloodlustPath], folderPaths: [] } }
+        }
+      }
     })
   );
   // The app reads its data folder once Electron is ready, so it must load after the lines above.
@@ -178,6 +187,25 @@ async function runSmokeTest() {
       wipe("9002", "Spotify Boss");
       await until(`the music app to pause after the ${attempt} pull`, readStandIn("paused"));
     }
+
+    pull("9002", "Spotify Boss");
+    await until("the music app to play before Bloodlust", readStandIn("playing"));
+    const raider = 'Player-1-00000001,"Raider01-Testrealm-US",0x514,0x0';
+    appendFileSync(logPath, `12/21 20:01:30.000  SPELL_AURA_APPLIED,${raider},${raider},2825,"Bloodlust",0x8,BUFF\n`);
+    await until("the music app to pause for Bloodlust", readStandIn("paused"));
+    await until("the music app to go on after the Bloodlust song", readStandIn("playing"));
+    wipe("9002", "Spotify Boss");
+    await until("the music app to pause after the wipe", readStandIn("paused"));
+    const readHistory = () => {
+      try {
+        return JSON.parse(readFileSync(path.join(userData, "raid-history.json"), "utf8")).pulls;
+      } catch {
+        return [];
+      }
+    };
+    await until("the recap to name the music app's song", () =>
+      readHistory().some((saved) => saved.bossName === "Spotify Boss" && saved.song?.title === "Stand-in song")
+    );
     standIn.kill();
   } else {
     pull("9002", "Spotify Boss");

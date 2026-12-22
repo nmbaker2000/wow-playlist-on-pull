@@ -34,9 +34,13 @@ Click a boss on the **Setlist** to pick its song. Every live Midnight raid boss 
 
 ![Choosing a song for a boss](images/boss-cues.png)
 
+Each of your own files shows a waveform once the app has listened to it. The red line is where the song starts on a pull, which is the drop unless you drag it. **Reset** goes back to the drop, and **Test** plays the song the way a pull would. Press the same button again to hear how it ends.
+
 ## 4. Start The Pull
 
-Leave the app listening during the raid. When the app sees a pull start in the combat log, it opens the player window and starts the matching song. Use **Test song** before raid to check the default song and the volume.
+Leave the app listening during the raid. When the app sees a pull start in the combat log, it opens the player window and starts the matching song. Use **Test song** before raid to check the default song and the volume, or on a boss to check its own song.
+
+Under **The pull** in **Setup** you can turn off starting at the drop, choose how the music ends, and keep the player window hidden.
 
 ## 5. Look Back At The Night
 

@@ -26,7 +26,9 @@ export interface FightMusicHost {
   resumePullSong(): void;
   /** Used by the rehearsal only. In a raid, the app starts and stops the pull song itself. */
   startPullSong(pullEvent: PullEvent): Promise<void>;
-  stopPullSong(): Promise<void>;
+  stopPullSong(endedPull?: PullEvent): Promise<void>;
+  /** Stops a song that is being tested from the Setlist, so two do not play at once. */
+  stopTest(): Promise<void>;
   publish(state: FightMusicState): void;
   log(message: string): void;
   reportError(error: unknown): void;
@@ -69,6 +71,15 @@ export class FightMusic {
     };
   }
 
+  /** The pull song is waiting for a moment to end, so it must not be heard. */
+  isHoldingPullSong(): boolean {
+    return this.pullSongHeld;
+  }
+
+  isMomentPlaying(): boolean {
+    return isFightMoment(this.cue);
+  }
+
   prepare(): Promise<void> {
     return this.host.player.prepare(this.host.getMoments(), (error) => this.host.reportError(error));
   }
@@ -100,6 +111,7 @@ export class FightMusic {
     if (this.director.getStatus(Date.now()).phase === "live") {
       throw new Error("Wait until the fight is over.");
     }
+    void this.host.stopTest();
     this.stopSong();
     this.preview = id;
     this.update();
@@ -119,6 +131,7 @@ export class FightMusic {
       throw new Error("Wait until the fight is over.");
     }
     await this.stopRehearsal();
+    await this.host.stopTest();
     this.rehearsal = true;
     this.preview = null;
     this.director.reset();
@@ -167,7 +180,7 @@ export class FightMusic {
         .then(() => this.pullSongStarted())
         .catch((error) => this.host.reportError(error));
     } else if (pullEvent) {
-      void this.host.stopPullSong();
+      void this.host.stopPullSong(pullEvent);
       if (this.cue === "none") {
         this.rehearsalTimers.push(setTimeout(() => void this.stopRehearsal(), REHEARSAL_RESULT_MS));
       }
@@ -194,6 +207,7 @@ export class FightMusic {
       }
       this.director.accept(event, now);
       if (event.type === "fight-ended") {
+        this.pullSongHeld = false;
         this.explainMissingHealth(event.healthPercent, event.durationMs);
       }
     }
