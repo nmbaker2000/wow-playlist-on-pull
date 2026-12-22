@@ -129,7 +129,6 @@ const statusText = document.querySelector<HTMLElement>("#statusText");
 const settingsStatusText = document.querySelector<HTMLElement>("#settingsStatusText");
 const readinessTitle = document.querySelector<HTMLElement>("#readinessTitle");
 const readinessCopy = document.querySelector<HTMLElement>("#readinessCopy");
-const watchStatePill = document.querySelector<HTMLElement>("#watchStatePill");
 const logReadiness = document.querySelector<HTMLElement>("#logReadiness");
 const preloadSummary = document.querySelector<HTMLElement>("#preloadSummary");
 const settingsModal = document.querySelector<HTMLElement>("#settingsModal");
@@ -512,6 +511,7 @@ async function refreshProviderPlaylists(providerId: PlaylistProviderId): Promise
     providerPlaylistOptions.set(providerId, playlists);
     renderDefaultPlaylistPicker(getDefaultPlaylistSettings().selection);
     renderEncounterRows();
+    updateSettingsSummary();
     setStatus(
       playlists.length > 0
         ? `${getProviderLabel(providerId)} cues loaded`
@@ -839,13 +839,6 @@ function renderEncounterRows(): void {
     count.textContent = `${group.rows.length} ${group.rows.length === 1 ? "boss" : "bosses"}`;
     heading.append(title, count);
 
-    const header = document.createElement("div");
-    header.className = "encounter-header";
-    ["Boss", "Route", "Cue", "Shuffle", ""].forEach((label) => {
-      const item = document.createElement("span");
-      item.textContent = label;
-      header.append(item);
-    });
 
     const rowList = document.createElement("div");
     rowList.className = "encounter-rows";
@@ -853,7 +846,7 @@ function renderEncounterRows(): void {
       rowList.append(createEncounterRow(rowInput));
     });
 
-    raidPanel.append(heading, header, rowList);
+    raidPanel.append(heading, rowList);
     encounterRows.append(raidPanel);
   }
 }
@@ -951,6 +944,7 @@ function createEncounterRow(input: EncounterRowInput): HTMLElement {
 
   const providerSelect = document.createElement("select");
   providerSelect.dataset.field = "providerId";
+  providerSelect.setAttribute("aria-label", "Platform");
   setProviderOptions(providerSelect, providers);
   providerSelect.value = input.rule?.providerId ?? "youtube";
 
@@ -960,6 +954,7 @@ function createEncounterRow(input: EncounterRowInput): HTMLElement {
   playlistChoice.className = "playlist-choice";
   const playlistPicker = document.createElement("select");
   playlistPicker.dataset.field = "playlistPicker";
+  playlistPicker.setAttribute("aria-label", "Account playlist");
   const currentSelection = input.rule?.selection ?? createManualSelection(providerSelect.value as PlaylistProviderId, playlistInput.value, false);
   const localMediaControls = createLocalMediaControls(currentSelection.localMedia);
   localMediaControls.dataset.field = "localMedia";
@@ -1079,17 +1074,10 @@ function getOrCreateCustomEncounterRowList(): HTMLElement {
   count.textContent = "Manual bosses";
   heading.append(title, count);
 
-  const header = document.createElement("div");
-  header.className = "encounter-header";
-  ["Boss", "Route", "Cue", "Shuffle", ""].forEach((label) => {
-    const item = document.createElement("span");
-    item.textContent = label;
-    header.append(item);
-  });
 
   const rowList = document.createElement("div");
   rowList.className = "encounter-rows";
-  raidPanel.append(heading, header, rowList);
+  raidPanel.append(heading, rowList);
   encounterRows?.append(raidPanel);
   return rowList;
 }
@@ -1120,6 +1108,7 @@ function createInput(placeholder: string, value: string): HTMLInputElement {
   const input = document.createElement("input");
   input.type = "text";
   input.placeholder = placeholder;
+  input.setAttribute("aria-label", placeholder);
   input.value = value;
   return input;
 }
@@ -1377,6 +1366,7 @@ function normalizeVolume(volume: number): number {
 }
 
 function setWatching(nextIsWatching: boolean): void {
+  const hadFocus = document.activeElement === startButton || document.activeElement === stopButton;
   isWatching = nextIsWatching;
   setStatus(isWatching ? "Standing by for pull" : "Standing by");
 
@@ -1386,6 +1376,11 @@ function setWatching(nextIsWatching: boolean): void {
 
   if (stopButton) {
     stopButton.disabled = !isWatching;
+  }
+
+  // The button that no longer applies is hidden, so keep keyboard focus on its counterpart.
+  if (hadFocus) {
+    (isWatching ? stopButton : startButton)?.focus();
   }
 
   updateReadinessPanel();
@@ -1441,17 +1436,15 @@ function updateReadinessPanel(statusMessage = statusText?.textContent ?? "Standi
     preloadSummary.textContent = getPreloadEnabled() ? "Priming enabled" : "Manual fire";
   }
 
-  if (watchStatePill) {
-    watchStatePill.textContent = isWatching ? "Armed" : "Standing by";
-    watchStatePill.dataset.state = isWatching ? "armed" : "idle";
-  }
+  const lowerStatus = statusMessage.toLocaleLowerCase();
+  const isLive = lowerStatus.includes("pull detected") || lowerStatus.includes("playlist live");
+  document.body.dataset.watch = isLive ? "live" : isWatching ? "armed" : "idle";
 
   if (!readinessTitle || !readinessCopy) {
     return;
   }
 
-  const lowerStatus = statusMessage.toLocaleLowerCase();
-  if (lowerStatus.includes("pull detected") || lowerStatus.includes("playlist live")) {
+  if (isLive) {
     readinessTitle.textContent = "Playlist live";
     readinessCopy.textContent = "The pull is active. Your configured cue is firing for this encounter.";
     return;

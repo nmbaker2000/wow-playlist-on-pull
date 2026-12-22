@@ -5,163 +5,167 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' file:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Local Media Player</title>
+    <link rel="stylesheet" href="./fonts.css" />
     <style>
       :root {
         color-scheme: dark;
-        font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-        background: #0d100f;
-        color: #ece8dc;
-        --font-display: Bahnschrift, "Segoe UI Variable Display", "Arial Narrow", "Segoe UI", sans-serif;
-        --font-code: "Cascadia Mono", Consolas, monospace;
-        --panel: rgba(20, 23, 21, 0.94);
-        --border: rgba(223, 226, 214, 0.14);
-        --muted: #898d81;
-        --muted-strong: #c8c4b8;
-        --accent: #78a99a;
-        --amber: #c7953e;
+        --navy-deep: #1b2065;
+        --gold: #ffc90e;
+        --muted: #c3c7f2;
+      }
+
+      * {
+        box-sizing: border-box;
+        min-width: 0;
       }
 
       body {
         margin: 0;
         min-height: 100vh;
         display: grid;
-        place-items: center;
-        background:
-          linear-gradient(180deg, rgba(236, 232, 220, 0.035), transparent 240px),
-          repeating-linear-gradient(90deg, rgba(223, 226, 214, 0.028) 0, rgba(223, 226, 214, 0.028) 1px, transparent 1px, transparent 64px),
-          repeating-linear-gradient(0deg, rgba(223, 226, 214, 0.022) 0, rgba(223, 226, 214, 0.022) 1px, transparent 1px, transparent 18px),
-          #0d100f;
+        background: #242a7c;
+        color: #ffffff;
+        font: 16px/1.5 "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
       }
 
       main {
-        position: relative;
-        width: min(760px, calc(100vw - 48px));
         display: grid;
-        gap: 18px;
-        padding: 26px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: var(--panel);
-        box-shadow: 0 26px 80px rgba(0, 0, 0, 0.45);
-        overflow: hidden;
+        grid-template-rows: auto minmax(120px, 1fr) auto auto;
       }
 
-      main::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        background:
-          linear-gradient(180deg, rgba(199, 149, 62, 0.12), transparent 92px),
-          repeating-linear-gradient(90deg, transparent 0, transparent 31px, rgba(223, 226, 214, 0.035) 32px),
-          repeating-linear-gradient(0deg, transparent 0, transparent 15px, rgba(223, 226, 214, 0.03) 16px);
+      header,
+      .controls,
+      .meta {
+        padding-right: 5vw;
+        padding-left: 5vw;
       }
 
-      main > * {
-        position: relative;
-      }
-
-      .topline {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 14px;
+      header {
+        display: grid;
+        gap: 6px;
+        padding-top: 32px;
       }
 
       h1 {
         margin: 0;
-        font-family: var(--font-display);
-        font-size: clamp(1.8rem, 3vw, 2.7rem);
-        font-weight: 700;
-        letter-spacing: 0;
-        line-height: 1.05;
-      }
-
-      p {
-        margin: 0;
-        color: var(--muted-strong);
-        overflow-wrap: anywhere;
-      }
-
-      .label,
-      #counter {
-        color: var(--amber);
-        font-family: var(--font-code);
-        font-size: 0.75rem;
-        font-weight: 900;
-        text-transform: uppercase;
-      }
-
-      .meta-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
-      }
-
-      .meta-card {
-        display: grid;
-        gap: 6px;
-        min-height: 72px;
-        padding: 12px;
-        border: 1px solid var(--border);
-        border-left: 3px solid var(--amber);
-        border-radius: 6px;
-        background: rgba(223, 226, 214, 0.055);
-      }
-
-      .meta-card span {
-        color: var(--muted);
-        font-family: var(--font-code);
-        font-size: 0.76rem;
-        font-weight: 900;
-        text-transform: uppercase;
-      }
-
-      .meta-card strong {
         overflow: hidden;
-        color: #ece8dc;
-        font-family: var(--font-display);
+        font: 600 clamp(40px, 7vw, 76px) / 1.05 "Grenze", "Palatino Linotype", Georgia, serif;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
 
-      audio {
-        width: 100%;
-        accent-color: var(--amber);
+      p {
+        margin: 0;
+        color: var(--muted);
+        overflow-wrap: anywhere;
       }
 
-      @media (max-width: 640px) {
-        .topline,
-        .meta-grid {
-          grid-template-columns: 1fr;
-          display: grid;
+      .waveform {
+        align-self: center;
+        width: 100%;
+        height: min(42vh, 32vw);
+        color: var(--gold);
+      }
+
+      .waveform path {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 7;
+        stroke-linecap: round;
+        transform: scaleY(0.3);
+        transform-origin: 0 130px;
+        transition: transform 400ms ease-out;
+      }
+
+      [data-playing="true"] .waveform path {
+        transform: scaleY(1);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        [data-playing="true"] .waveform path {
+          animation: beat 620ms ease-in-out infinite alternate;
         }
+
+        [data-playing="true"] .waveform path:nth-child(2) {
+          animation-duration: 470ms;
+        }
+
+        [data-playing="true"] .waveform path:nth-child(3) {
+          animation-duration: 760ms;
+        }
+      }
+
+      @keyframes beat {
+        from {
+          transform: scaleY(1);
+        }
+
+        to {
+          transform: scaleY(0.45);
+        }
+      }
+
+      audio {
+        display: block;
+        width: 100%;
+        margin-bottom: 24px;
+      }
+
+      .meta {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 24px;
+        margin: 0;
+        padding-top: 14px;
+        padding-bottom: 16px;
+        background: var(--navy-deep);
+      }
+
+      dt {
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      dd {
+        margin: 0;
+        overflow: hidden;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
     </style>
   </head>
   <body>
     <main>
-      <div class="topline">
-        <p class="label">Now firing</p>
+      <header>
         <p id="counter">Local Media</p>
+        <h1 id="title">Ready</h1>
+        <p id="path"></p>
+      </header>
+      <svg class="waveform" viewBox="0 0 780 260" preserveAspectRatio="none" aria-hidden="true">
+        <g>
+          <path d="M5 75V174M47 51V193M89 81V169M131 76V173M173 95V158M215 109V147M257 102V152M299 74V175M341 60V186M383 61V185M425 48V196M467 69V179M509 83V168M551 76V173M593 92V160M635 107V148M677 104V151M719 83V168M761 65V182" />
+          <path d="M19 50V194M61 33V208M103 71V177M145 99V155M187 103V152M229 99V155M271 100V154M313 73V176M355 64V183M397 67V180M439 52V192M481 33V208M523 68V180M565 97V156M607 108V148M649 103V152M691 102V152M733 67V180M775 49V195" />
+          <path d="M33 63V184M75 78V172M117 77V172M159 94V159M201 104V151M243 97V156M285 94V159M327 87V164M369 46V197M411 24V215M453 63V184M495 66V181M537 91V161M579 98V156M621 104V151M663 94V159M705 88V164M747 86V165" />
+        </g>
+      </svg>
+      <div class="controls">
+        <audio id="audio" controls></audio>
       </div>
-      <h1 id="title">Ready</h1>
-      <div class="meta-grid">
-        <div class="meta-card">
-          <span>Source</span>
-          <strong id="source">Local files</strong>
+      <dl class="meta">
+        <div>
+          <dt>Folder</dt>
+          <dd id="source">Local files</dd>
         </div>
-        <div class="meta-card">
-          <span>Queue</span>
-          <strong id="queueState">0 tracks</strong>
+        <div>
+          <dt>Queue</dt>
+          <dd id="queueState">0 tracks</dd>
         </div>
-        <div class="meta-card">
-          <span>Shuffle</span>
-          <strong id="shuffleState">Off</strong>
+        <div>
+          <dt>Shuffle</dt>
+          <dd id="shuffleState">Off</dd>
         </div>
-      </div>
-      <p id="path"></p>
-      <audio id="audio" controls></audio>
+      </dl>
     </main>
     <script src="./localPlayer.js"></script>
   </body>

@@ -72,7 +72,7 @@ const state = {
       { encounterId: "3014", encounterName: "Rik Reverb", difficultyId: 15, groupSize: 20 }
     ],
     preloadEnabled: true,
-    playbackVolume: 72
+    playbackVolume: 0.72
   },
   providers: [
     { id: "youtube", label: "YouTube" },
@@ -148,7 +148,7 @@ contextBridge.exposeInMainWorld("wowPullPlaylist", {
     setTimeout(() => {
       callback({
         message: "Watcher armed and primed Mythic Pull Mix.",
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toLocaleTimeString()
       });
     }, 250);
     return () => undefined;
@@ -191,7 +191,7 @@ async function main() {
     width: 1440,
     height: 1000,
     show: false,
-    backgroundColor: "#101820",
+    backgroundColor: "#12142e",
     webPreferences: {
       contextIsolation: true,
       preload: preloadPath

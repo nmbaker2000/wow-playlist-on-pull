@@ -137,7 +137,7 @@ function createMainWindow(): void {
     minHeight: 620,
     title: appName,
     icon: appIconPath,
-    backgroundColor: settings.theme === "light" ? "#f6f2ea" : "#101820",
+    backgroundColor: settings.theme === "light" ? "#ffffff" : "#12142e",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -586,7 +586,7 @@ function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProvid
     show: options.show,
     title: "Pull Playlist Player",
     icon: appIconPath,
-    backgroundColor: "#000000",
+    backgroundColor: options.providerId === "local" ? "#242a7c" : "#000000",
     webPreferences: {
       partition: options.providerId === "youtube" ? YOUTUBE_SESSION_PARTITION : undefined,
       contextIsolation: true,

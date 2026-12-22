@@ -5,108 +5,102 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WoW Pull Playlist</title>
+    <link rel="stylesheet" href="./fonts.css" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <main class="shell">
-      <section class="header">
-        <div>
-          <p class="eyebrow">Raid-night music control</p>
+    <main>
+      <section class="banner">
+        <header class="header">
           <h1>Pull Playlist</h1>
-        </div>
-        <div class="header-actions">
-          <div class="status">
-            <span class="status-dot"></span>
-            <span id="statusText">Idle</span>
+          <div class="header-actions">
+            <div class="status" role="status">
+              <span class="status-dot"></span>
+              <span id="statusText">Idle</span>
+            </div>
+            <button id="openSettings" type="button" class="icon-button" aria-label="Open settings" title="Settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>
+            </button>
           </div>
-          <button id="openSettings" type="button" class="icon-button" aria-label="Open settings" title="Settings">&#9881;</button>
+        </header>
+
+        <div class="readiness">
+          <svg class="waveform" viewBox="0 0 1660 260" aria-hidden="true">
+            <path class="pull-line" d="M92 34V226" />
+            <text x="92" y="24" text-anchor="middle">Pull</text>
+            <g class="bars">
+              <path d="M8 128V132M50 126V133M108 75V174M150 51V193M192 81V169M234 76V173M276 95V158M318 109V147M360 102V152M402 74V175M444 60V186M486 61V185M528 48V196M570 69V179M612 83V168M654 76V173M696 92V160M738 107V148M780 104V151M822 83V168M864 65V182M906 54V191M948 30V210M990 63V184M1032 83V168M1074 80V170M1116 92V160M1158 108V148M1200 99V155M1242 94V159M1284 73V176M1326 52V192M1368 20V218M1410 52V192M1452 83V168M1494 88V164M1536 95V158M1578 108V148M1620 94V159" />
+              <path d="M22 126V133M64 128V132M122 50V194M164 33V208M206 71V177M248 99V155M290 103V152M332 99V155M374 100V154M416 73V176M458 64V183M500 67V180M542 52V192M584 33V208M626 68V180M668 97V156M710 108V148M752 103V152M794 102V152M836 67V180M878 49V195M920 68V180M962 61V185M1004 41V201M1046 69V179M1088 94V159M1130 102V152M1172 108V148M1214 102V152M1256 66V181M1298 41V201M1340 64V183M1382 67V180M1424 57V188M1466 74V175M1508 92V160M1550 97V156M1592 106V149M1634 101V153" />
+              <path d="M36 128V132M78 126V133M136 63V184M178 78V172M220 77V172M262 94V159M304 104V151M346 97V156M388 94V159M430 87V164M472 46V197M514 24V215M556 63V184M598 66V181M640 91V161M682 98V156M724 104V151M766 94V159M808 88V164M850 86V165M892 59V187M934 32V208M976 67V180M1018 55V190M1060 82V168M1102 102V152M1144 105V150M1186 93V160M1228 85V166M1270 81V169M1312 74V175M1354 48V196M1396 71V177M1438 48V196M1480 72V176M1522 102V152M1564 107V148M1606 96V157" />
+            </g>
+          </svg>
+          <h2 id="readinessTitle">Stand by for the pull</h2>
+          <p id="readinessCopy">Select a combat log and cue a playlist, then arm the watcher before the next boss.</p>
+          <div class="actions">
+            <button id="start" type="button" class="primary">Arm Pull Watch</button>
+            <button id="stop" type="button">Stand down</button>
+            <button id="testPlaylist" type="button">Fire test cue</button>
+          </div>
         </div>
+
+        <dl class="cue-summary">
+          <div>
+            <dt>Default cue</dt>
+            <dd id="defaultPlaylistSummary">Not configured</dd>
+          </div>
+          <div>
+            <dt>Boss cues</dt>
+            <dd id="encounterPlaylistSummary">0 configured</dd>
+          </div>
+          <div>
+            <dt>Plays from</dt>
+            <dd id="providerSummary">Not configured</dd>
+          </div>
+          <div>
+            <dt>Preload</dt>
+            <dd id="preloadSummary">Enabled</dd>
+          </div>
+        </dl>
       </section>
 
-      <section id="dashboardView" class="view active">
-        <section class="raid-console">
-          <div class="readiness-card">
-            <div class="readiness-topline">
-              <span class="console-label">Raid Control</span>
-              <span id="watchStatePill" class="state-pill">Standing by</span>
-            </div>
-            <h2 id="readinessTitle">Stand by for the pull</h2>
-            <p id="readinessCopy">Select a combat log and cue a playlist, then arm the watcher before the next boss.</p>
-
-            <div class="readiness-grid">
-              <div class="readiness-tile" data-readiness="log">
-                <span>Combat log</span>
-                <strong id="logReadiness">Not armed</strong>
-              </div>
-              <div class="readiness-tile" data-readiness="playlist">
-                <span>Default cue</span>
-                <strong id="defaultPlaylistSummary">Not configured</strong>
-              </div>
-              <div class="readiness-tile" data-readiness="boss">
-                <span>Boss cues</span>
-                <strong id="encounterPlaylistSummary">0 configured</strong>
-              </div>
-              <div class="readiness-tile" data-readiness="provider">
-                <span>Playback route</span>
-                <strong id="providerSummary">Not configured</strong>
-              </div>
-              <div class="readiness-tile" data-readiness="preload">
-                <span>Preload</span>
-                <strong id="preloadSummary">Enabled</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="arming-panel">
-            <label>
-              <span>Combat log feed</span>
-              <div class="input-row">
-                <input id="logPath" type="text" placeholder="Select WoWCombatLog.txt" readonly />
-                <button id="selectLog" type="button">Browse</button>
-              </div>
-            </label>
-
-            <div class="log-discovery">
-              <button id="discoverLogs" type="button">Scan for logs</button>
-              <ul id="discoveredLogs"></ul>
-            </div>
-
-            <label class="toggle-row preload-toggle">
-              <input id="preloadEnabled" type="checkbox" checked />
-              <span>Prime playlist before pull</span>
-            </label>
-
-            <label class="volume-control">
-              <span>Playback volume</span>
-              <div class="volume-row">
-                <input id="playbackVolume" type="range" min="0" max="100" step="1" />
-                <output id="playbackVolumeValue" for="playbackVolume">100%</output>
-              </div>
-            </label>
-
-            <div class="actions">
-              <button id="start" type="button" class="primary">Arm Pull Watch</button>
-              <button id="stop" type="button">Stand down</button>
-              <button id="testPlaylist" type="button">Fire test cue</button>
-            </div>
-          </div>
-        </section>
-
-        <section class="activity">
-          <div class="section-heading">
-            <div>
-              <span class="console-label">Combat log timeline</span>
-              <h2>Pull Timeline</h2>
-            </div>
-          </div>
+      <div class="dashboard">
+        <section>
+          <h2>Pull Timeline</h2>
           <ul id="eventList"></ul>
         </section>
-      </section>
+
+        <section class="controls" aria-label="Watcher controls">
+          <label>
+            <span class="label-row">Combat log <small id="logReadiness">Not armed</small></span>
+            <div class="input-row">
+              <input id="logPath" type="text" placeholder="Select WoWCombatLog.txt" readonly />
+              <button id="selectLog" type="button">Browse</button>
+            </div>
+          </label>
+
+          <div class="log-discovery">
+            <button id="discoverLogs" type="button">Scan for logs</button>
+            <ul id="discoveredLogs"></ul>
+          </div>
+
+          <label>
+            <span class="label-row">Playback volume <output id="playbackVolumeValue" for="playbackVolume">100%</output></span>
+            <input id="playbackVolume" type="range" min="0" max="100" step="1" />
+          </label>
+
+          <label class="toggle-row">
+            <input id="preloadEnabled" type="checkbox" checked />
+            <span>Prime playlist before pull</span>
+          </label>
+        </section>
+      </div>
 
       <div id="settingsModal" class="modal-backdrop" hidden>
         <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
           <h2 id="settingsTitle" class="sr-only">Settings</h2>
-          <button id="closeSettings" type="button" class="settings-close" aria-label="Close settings" title="Close">x</button>
+          <button id="closeSettings" type="button" class="icon-button settings-close" aria-label="Close settings" title="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+          </button>
 
           <div class="settings-layout">
             <nav class="settings-menu" aria-label="Settings sections">

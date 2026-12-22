@@ -126,6 +126,11 @@ function getSourceLabel(filePath: string): string {
 }
 
 audio?.addEventListener("ended", playNextTrack);
+for (const eventName of ["play", "pause", "ended", "emptied"]) {
+  audio?.addEventListener(eventName, () => {
+    document.body.dataset.playing = String(!audio.paused && !audio.ended);
+  });
+}
 
 type LocalPlayerWindow = Window & {
   localMediaPlayer: {
