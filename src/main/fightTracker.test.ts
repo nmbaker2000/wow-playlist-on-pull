@@ -130,6 +130,17 @@ test("reports a wipe with the health left, and measures the length when the log 
   assert.deepEqual([event.outcome, event.durationMs, event.healthPercent], ["wipe", 180_000, 12]);
 });
 
+test("has no result for a pull that was ended without an end line", () => {
+  const tracker = new FightTracker();
+  const line = START.replace(",2900", ",1");
+  const started = new PullDetector().acceptLine(line);
+  assert.ok(started);
+  tracker.acceptLine(line, started, START_TIME);
+  const [event] = tracker.acceptLine("", { ...started, type: "pull-ended" }, START_TIME + 60_000);
+  assert.ok(event.type === "fight-ended");
+  assert.equal(event.outcome, null);
+});
+
 test("ignores everything between fights", () => {
   const tracker = new FightTracker();
   assert.deepEqual(tracker.acceptLine(hit("Vaelgor", 80, 100), null, START_TIME), []);

@@ -91,6 +91,17 @@ export class FightMusic {
     }
   }
 
+  /**
+   * Call when the pull song is stopped. Normally the fight has ended by then. If its end was never
+   * logged, such as when the game closed, this ends the moment song too.
+   */
+  pullSongStopped(): void {
+    if (!this.rehearsal && this.director.getStatus(Date.now()).phase === "live") {
+      this.director.reset();
+      this.update();
+    }
+  }
+
   /** Moment songs or their settings changed. */
   momentsChanged(): void {
     this.update();

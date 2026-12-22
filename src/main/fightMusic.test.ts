@@ -125,6 +125,15 @@ test("goes back to the pull song when a moment song runs out or cannot play", as
   failed.music.stop();
 });
 
+test("stops the moment song when a pull ends without the log saying so", () => {
+  const { states, music } = createHarness();
+  readFight(music, 6_000);
+  assert.equal(states.at(-1)?.cue, "bloodlust");
+  music.pullSongStopped();
+  assert.deepEqual([states.at(-1)?.phase, states.at(-1)?.cue], ["idle", "none"]);
+  music.stop();
+});
+
 test("a real pull interrupts a rehearsal", async () => {
   const { states, music } = createHarness();
   await music.rehearse("kill");

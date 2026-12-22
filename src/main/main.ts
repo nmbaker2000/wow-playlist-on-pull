@@ -575,6 +575,7 @@ async function playConfiguredPlaylist(pullEvent?: PullEvent): Promise<void> {
 }
 
 async function stopConfiguredPlaylist(options: { rePreload: boolean; closeWindow: boolean }): Promise<void> {
+  fightMusic.pullSongStopped();
   ++preloadToken;
 
   if (!playerWindow || playerWindow.isDestroyed()) {
