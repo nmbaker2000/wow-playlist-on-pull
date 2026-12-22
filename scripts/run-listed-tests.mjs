@@ -16,6 +16,9 @@ if (missingFiles.length > 0) {
   process.exit(1);
 }
 
+// Electron downloads itself on first use. Do it once here, because test files run in parallel and collide.
+await import("electron");
+
 const result = spawnSync(process.execPath, ["--test", ...testFiles], { stdio: "inherit" });
 
 if (result.error) {
