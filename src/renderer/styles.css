@@ -298,6 +298,8 @@ legend {
   height: 100%;
   padding: 0 32px 40px;
   overflow: hidden auto;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
 }
 
 .page > * {
