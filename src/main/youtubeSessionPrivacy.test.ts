@@ -16,7 +16,9 @@ test("tracks YouTube privacy status transitions", () => {
     blockingEnabled: false,
     lastError: null,
     cacheStatus: "unknown",
-    blockedRequestCounts: {}
+    blockedRequestCounts: {},
+    adScriptsReady: false,
+    filteringSuspended: false
   });
 
   const ready = markYouTubePrivacyReady(pending, true);

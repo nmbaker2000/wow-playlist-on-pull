@@ -39,9 +39,11 @@ import {
   configureYouTubeSessionPrivacy,
   getYouTubeSession,
   getYouTubePrivacyStatus,
+  suspendYouTubeFiltering,
   YouTubePrivacyStatus,
   YOUTUBE_SESSION_PARTITION
 } from "./youtubeSessionPrivacy";
+import { waitForPlaybackStart, type PlaybackSample } from "./youtubePlaybackGuard";
 
 interface AppActivityEvent {
   message: string;
@@ -492,6 +494,7 @@ async function startConfiguredPlaylist(pullEvent: PullEvent): Promise<void> {
     } else {
       await setupShuffleIfEnabled(window, selection);
       await playPlayerWindow(window);
+      void recoverStalledYouTubePlayback(window, pullEvent);
     }
     sendActivity("Playlist started");
     return;
@@ -529,6 +532,38 @@ async function playConfiguredPlaylist(pullEvent?: PullEvent): Promise<void> {
 
   showPlayerWindow(window);
   sendActivity("Playlist started");
+  void recoverStalledYouTubePlayback(window, pullEvent);
+}
+
+async function recoverStalledYouTubePlayback(window: BrowserWindow, pullEvent?: PullEvent): Promise<void> {
+  if (playerWindowProviderId !== "youtube" || getYouTubePrivacyStatus().filteringSuspended) {
+    return;
+  }
+
+  const token = preloadToken;
+  const result = await waitForPlaybackStart({
+    sample: () => samplePlayback(window),
+    isCancelled: () => token !== preloadToken || window.isDestroyed(),
+    wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  });
+  if (result !== "stalled" || !suspendYouTubeFiltering()) {
+    return;
+  }
+
+  sendActivity("Player warning: YouTube did not start, so ad filtering is off until the app restarts");
+  void publishProviderAccountStatus();
+  await playConfiguredPlaylist(pullEvent).catch(sendPlayerError);
+}
+
+async function samplePlayback(window: BrowserWindow): Promise<PlaybackSample | null> {
+  return window.webContents
+    .executeJavaScript(
+      `(() => {
+        const media = document.querySelector("video, audio");
+        return media ? { paused: media.paused, currentTime: media.currentTime } : null;
+      })();`
+    )
+    .catch(() => null);
 }
 
 async function stopConfiguredPlaylist(options: { rePreload: boolean; closeWindow: boolean }): Promise<void> {
@@ -763,8 +798,12 @@ async function playLocalPlayerWindow(window: BrowserWindow): Promise<void> {
 function formatYouTubePrivacyStatus(status: YouTubePrivacyStatus): string {
   const blockedCount = Object.values(status.blockedRequestCounts).reduce((total, count) => total + count, 0);
 
+  if (status.filteringSuspended) {
+    return "Ad filtering off until restart because YouTube did not start";
+  }
+
   if (status.initializationState === "ready") {
-    return `Privacy/request blocking ready${blockedCount > 0 ? `; ${blockedCount} requests filtered` : ""}`;
+    return `Privacy/request blocking ready${blockedCount > 0 ? `; ${blockedCount} requests filtered` : ""}${status.adScriptsReady ? "" : "; video ad filters unavailable"}`;
   }
 
   if (status.initializationState === "failed") {
