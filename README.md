@@ -2,7 +2,7 @@
 
 WoW Pull Playlist is a Windows desktop app that starts music when a World of Warcraft combat pull begins.
 
-It watches your active combat log, detects raid pull starts, and opens a small player window with either a YouTube cue or local audio queue. It is built for players who want boss-specific pull music without running a browser tab by hand.
+It watches your active combat log, detects raid pull starts, and plays YouTube, your own audio files, internet radio, or a music app such as Spotify or Apple Music. It is built for players who want boss-specific pull music without running a browser tab by hand.
 
 This project is early but usable. Expect rough edges, especially around unsigned Windows builds and YouTube playback behavior.
 
@@ -46,8 +46,24 @@ Supported playback sources:
 - YouTube playlist URLs, playlist IDs, and video URLs.
 - YouTube account playlists after connecting a YouTube Data API OAuth client in Setup.
 - Local audio files or folders with `.mp3`, `.wav`, `.flac`, `.m4a`, `.aac`, `.ogg`, `.oga`, `.opus`, or `.webm` files.
+- Spotify, Apple Music, or whichever music app you used last. See [Music apps](#music-apps).
+- Internet radio (`.pls`, `.m3u`, or the stream itself) and links straight to an audio file. HLS streams (`.m3u8`) do not play.
 
 For YouTube playback without ads, sign in with a YouTube Premium account from the YouTube section in Setup. The app reuses that local browser session for playback.
+
+## Music Apps
+
+**Music app** starts music in an app that is already on your computer and pauses it when the pull ends. It uses the same Windows media controls as the play key on a keyboard, so it needs no developer account, key, or sign-in here.
+
+1. Open Spotify, Apple Music, or another music app, and play something once.
+2. Pause it with your raid music queued up.
+3. In the setlist, open **Default song** or a boss and pick **Music app**.
+
+Spotify can also start a song or album for one boss from its link. Spotify playlist links open without playing, so queue a playlist in Spotify instead. Opening a link may bring Spotify to the front. Resuming the queue does not.
+
+Set the volume in the music app. The volume slider here does not reach it.
+
+The app does not use the Spotify or Apple Music developer APIs. Spotify's [developer policy](https://developer.spotify.com/policy/) does not allow combining Spotify with streams from other services, and playing either service inside this app needs copy protection that Electron does not include.
 
 ## Privacy and Local Data
 
@@ -73,13 +89,16 @@ Useful commands:
 ```powershell
 npm run typecheck
 npm run test
+npm run smoke:sources
 npm run build
 npm run dist:win
 ```
 
+`npm run smoke:sources` plays pulls from a made-up combat log through the real app, with stand-ins for a radio station and Spotify.
+
 `npm run dist:win` writes the Windows installer to `release/`.
 
-Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube and local media. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
+Playlist providers live under `src/main/playlistProviders`. The current providers are YouTube, local media, music apps, and radio or audio links. Combat-log detection and playlist selection are kept separate so new providers can be added without changing pull detection.
 
 To regenerate the README and instructions screenshots after UI changes:
 

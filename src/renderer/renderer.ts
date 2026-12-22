@@ -1,4 +1,5 @@
-type PlaylistProviderId = "youtube" | "local";
+type PlaylistProviderId = "youtube" | "local" | "desktop-app" | "stream";
+type DesktopAppId = "spotify" | "apple-music" | "last-used";
 type PlaylistProviderAccountActionId = "youtube-login";
 type PlaylistSelectionSource = "manual" | "account" | "local";
 type AppTheme = "dark" | "light";
@@ -34,6 +35,7 @@ interface PlaylistSelection {
   source: PlaylistSelectionSource;
   shuffleEnabled: boolean;
   localMedia?: LocalMediaSelection;
+  desktopApp?: DesktopAppId;
 }
 
 interface ProviderPlaylistOption {
@@ -140,6 +142,11 @@ const eventList = getElement<HTMLUListElement>("#eventList");
 
 const DEFAULT_CUE_ID = "default";
 const SAVE_DELAY_MS = 400;
+const DESKTOP_APPS: Record<DesktopAppId, string> = {
+  spotify: "Spotify",
+  "apple-music": "Apple Music",
+  "last-used": "Whichever app played last"
+};
 
 let isWatching = false;
 let livePull: EncounterInfo | null = null;
@@ -476,6 +483,10 @@ function createCue(input: Partial<Cue>): Cue {
 }
 
 function createEmptySelection(providerId: PlaylistProviderId, shuffleEnabled: boolean): PlaylistSelection {
+  if (providerId === "desktop-app") {
+    return { ...createManualSelection(providerId, "", shuffleEnabled), desktopApp: "spotify" };
+  }
+
   return providerId === "local"
     ? createLocalMediaSelection({ filePaths: [], folderPaths: [] }, shuffleEnabled)
     : createManualSelection(providerId, "", shuffleEnabled);
@@ -769,6 +780,25 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
     return;
   }
 
+  if (cue.selection.providerId === "desktop-app") {
+    renderDesktopAppFields(fields, cue, onChange);
+    return;
+  }
+
+  if (cue.selection.providerId === "stream") {
+    const link = createInput("https://", cue.selection.playlistUrlOrId);
+    link.addEventListener("input", () => {
+      cue.selection = { ...cue.selection, playlistUrlOrId: link.value.trim() };
+      onChange();
+    });
+    fields.append(
+      createLabel("Stream or audio link", link),
+      createSongNameField(cue, onChange),
+      createHint("Internet radio (.pls, .m3u or the stream itself), or a link straight to an audio file.")
+    );
+    return;
+  }
+
   const providerId = cue.selection.providerId;
   const options = [...(providerPlaylistOptions.get(providerId) ?? [])];
   const saved = cue.selection;
@@ -814,6 +844,62 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
     fields.append(createLabel("From your playlists", picker));
   }
   fields.append(linkLabel);
+}
+
+function renderDesktopAppFields(fields: HTMLElement, cue: Cue, onChange: () => void): void {
+  const picker = document.createElement("select");
+  for (const [id, name] of Object.entries(DESKTOP_APPS)) {
+    picker.append(new Option(name, id));
+  }
+  picker.value = cue.selection.desktopApp ?? "spotify";
+
+  const link = createInput("Leave empty to play what is queued in Spotify", cue.selection.playlistUrlOrId);
+  const linkLabel = createLabel("Spotify song or album link", link);
+  const nameLabel = createSongNameField(cue, onChange);
+  const hint = createHint("");
+  const updateFields = () => {
+    const isSpotify = cue.selection.desktopApp === "spotify";
+    const hasLink = isSpotify && Boolean(cue.selection.playlistUrlOrId);
+    linkLabel.hidden = !isSpotify;
+    hint.textContent = hasLink
+      ? "Opens the link in Spotify on the pull and pauses it after. Spotify may come to the front. Set the volume in Spotify."
+      : "Resumes the app on the pull and pauses it after. Queue your music there first, and set the volume there.";
+  };
+  updateFields();
+
+  picker.addEventListener("change", () => {
+    const desktopApp = picker.value as DesktopAppId;
+    cue.selection = {
+      ...cue.selection,
+      desktopApp,
+      playlistUrlOrId: desktopApp === "spotify" ? link.value.trim() : ""
+    };
+    updateFields();
+    onChange();
+  });
+  link.addEventListener("input", () => {
+    cue.selection = { ...cue.selection, playlistUrlOrId: link.value.trim() };
+    updateFields();
+    onChange();
+  });
+  fields.append(createLabel("App", picker), linkLabel, nameLabel, hint);
+}
+
+function createSongNameField(cue: Cue, onChange: () => void): HTMLLabelElement {
+  const input = createInput("Optional", cue.selection.playlistTitle ?? "");
+  input.maxLength = 80;
+  input.addEventListener("input", () => {
+    cue.selection = { ...cue.selection, playlistTitle: input.value.trim() || undefined };
+    onChange();
+  });
+  return createLabel("Name on the setlist", input);
+}
+
+function createHint(text: string): HTMLElement {
+  const hint = document.createElement("p");
+  hint.className = "muted";
+  hint.textContent = text;
+  return hint;
 }
 
 function createLabel(text: string, control: HTMLElement): HTMLLabelElement {
@@ -950,12 +1036,16 @@ function hasConfiguredPlaylistSelection(selection: PlaylistSelection): boolean {
     return localMedia.filePaths.length > 0 || localMedia.folderPaths.length > 0;
   }
 
-  return Boolean(selection.playlistUrlOrId || selection.playlistId);
+  return selection.providerId === "desktop-app" || Boolean(selection.playlistUrlOrId || selection.playlistId);
 }
 
 function getSongName(selection: PlaylistSelection): string {
   if (selection.providerId === "local") {
     return selection.playlistTitle || getLocalMediaName(getLocalMedia(selection));
+  }
+  if (selection.providerId === "desktop-app") {
+    const app = DESKTOP_APPS[selection.desktopApp ?? "spotify"];
+    return selection.playlistTitle || (selection.playlistUrlOrId ? `${app} link` : app);
   }
 
   return (

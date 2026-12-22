@@ -170,7 +170,8 @@ input[type="checkbox"] {
 
 .choice {
   display: flex;
-  gap: 20px;
+  flex-wrap: wrap;
+  gap: 4px 20px;
 }
 
 .choice label {

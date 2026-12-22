@@ -22,6 +22,8 @@ export interface LocalMediaTrack {
   title: string;
   originalPath: string;
   fileUrl: string;
+  /** A radio stream: it has no start, end or length. */
+  live?: boolean;
 }
 
 export async function resolveLocalMediaTracks(selection: LocalMediaSelection): Promise<LocalMediaTrack[]> {

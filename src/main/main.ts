@@ -1,9 +1,11 @@
-import { app, BrowserWindow, dialog, ipcMain } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { LocalMediaSelection } from "./playlistProviders";
 import { getCombatLogDiscoveryProvider } from "./combatLogDiscovery";
 import { CombatLogTailer } from "./combatLogTailer";
+import { DesktopAppPlayer } from "./desktopApp/desktopAppPlayer";
+import { WindowsMediaControls } from "./desktopApp/windowsMediaControls";
 import { LocalMediaTrack, normalizeLocalMediaSelection, resolveLocalMediaTracks } from "./localMediaResolver";
 import { choosePlaybackPlan, getPlaybackRoute, PlayerStatus } from "./playerLifecycle";
 import {
@@ -33,6 +35,7 @@ import {
   loadSettings,
   saveSettingsToDisk
 } from "./settingsStore";
+import { resolveStreamTracks } from "./streamResolver";
 import {
   attachYouTubeWindowPrivacy,
   clearYouTubeSessionData,
@@ -96,6 +99,10 @@ const YOUTUBE_LOGIN_URL = "https://www.youtube.com/account";
 const YOUTUBE_EMBED_REFERRER = "https://www.youtube.com/";
 
 let settings: AppSettings = createDefaultSettings();
+const desktopAppPlayer = new DesktopAppPlayer({
+  controls: new WindowsMediaControls(appId),
+  openLink: (link) => shell.openExternal(link)
+});
 
 const rendererPath = path.join(__dirname, "..", "renderer", "index.html");
 const localPlayerPath = path.join(__dirname, "..", "renderer", "localPlayer.html");
@@ -120,6 +127,8 @@ app.whenReady().then(async () => {
     }
   });
 });
+
+app.on("will-quit", () => desktopAppPlayer.dispose());
 
 app.on("window-all-closed", () => {
   stopWatchingLog();
@@ -430,23 +439,32 @@ async function preloadConfiguredPlaylist(): Promise<void> {
   const token = ++preloadToken;
   const selection = getPlaybackSelection();
   const playbackUrl = buildPlaybackUrl();
+  if (getPlaybackRoute(selection.providerId) === "desktop-app") {
+    closePlayerWindow();
+    await desktopAppPlayer.prepare(selection).then(sendActivity, sendPlayerError);
+    return;
+  }
+
   if (getPlaybackRoute(selection.providerId) === "local-media") {
-    const tracks = await resolveLocalMediaTracks(selection.localMedia ?? { filePaths: [], folderPaths: [] });
-    const window = ensurePlayerWindow({ show: false, providerId: selection.providerId });
-
-    if (currentPlaybackUrl === playbackUrl && playerStatus === "ready") {
-      return;
-    }
-
     try {
+      const tracks = await resolveTracks(selection);
+      if (token !== preloadToken) {
+        return;
+      }
+
+      const window = ensurePlayerWindow({ show: false, providerId: selection.providerId });
+      if (currentPlaybackUrl === playbackUrl && playerStatus === "ready") {
+        return;
+      }
+
       playerStatus = "preloading";
       currentPlaybackUrl = playbackUrl;
-      sendActivity("Preloading local media");
+      sendActivity(`Preloading ${getTracksLabel(selection)}`);
       window.webContents.setAudioMuted(true);
       window.hide();
       await loadLocalPlayer(window, tracks, selection, true, settings.playbackVolume);
       playerStatus = "ready";
-      sendActivity("Local media ready");
+      sendActivity(`${getTracksLabel(selection)} ready`);
     } catch (error) {
       if (token !== preloadToken) {
         return;
@@ -526,16 +544,30 @@ async function playConfiguredPlaylist(pullEvent?: PullEvent): Promise<void> {
   ++preloadToken;
   const selection = getPlaybackSelection(pullEvent);
   const playbackUrl = buildPlaybackUrl(pullEvent);
+
+  if (getPlaybackRoute(selection.providerId) === "desktop-app") {
+    closePlayerWindow();
+    currentPlaybackUrl = playbackUrl;
+    playerStatus = "playing";
+    sendActivity(await desktopAppPlayer.start(selection));
+    return;
+  }
+
+  void desktopAppPlayer.stop().catch(sendPlayerError);
   const window = ensurePlayerWindow({ show: true, providerId: selection.providerId });
 
   if (getPlaybackRoute(selection.providerId) === "local-media") {
-    const tracks = await resolveLocalMediaTracks(selection.localMedia ?? { filePaths: [], folderPaths: [] });
+    const token = preloadToken;
+    const tracks = await resolveTracks(selection);
+    if (token !== preloadToken || window.isDestroyed()) {
+      return;
+    }
     currentPlaybackUrl = playbackUrl;
     playerStatus = "playing";
     window.webContents.setAudioMuted(false);
     await loadLocalPlayer(window, tracks, selection, false, settings.playbackVolume);
     showPlayerWindow(window);
-    sendActivity(selection.shuffleEnabled ? "Local media started with shuffle" : "Local media started");
+    sendActivity(`${getTracksLabel(selection)} started${selection.shuffleEnabled ? " with shuffle" : ""}`);
     return;
   }
 
@@ -555,6 +587,7 @@ async function playConfiguredPlaylist(pullEvent?: PullEvent): Promise<void> {
 
 async function stopConfiguredPlaylist(options: { rePreload: boolean; closeWindow: boolean }): Promise<void> {
   ++preloadToken;
+  void desktopAppPlayer.stop().catch(sendPlayerError);
 
   if (!playerWindow || playerWindow.isDestroyed()) {
     playerStatus = "stopped";
@@ -595,11 +628,7 @@ function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProvid
     return playerWindow;
   }
 
-  if (playerWindow && !playerWindow.isDestroyed()) {
-    playerWindow.removeAllListeners("closed");
-    playerWindow.close();
-    playerWindow = null;
-  }
+  closePlayerWindow();
 
   playerWindowProviderId = options.providerId;
   playerWindow = new BrowserWindow({
@@ -608,7 +637,7 @@ function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProvid
     show: options.show,
     title: "Pull Playlist Player",
     icon: appIconPath,
-    backgroundColor: options.providerId === "local" ? "#0a0909" : "#000000",
+    backgroundColor: getPlaybackRoute(options.providerId) === "local-media" ? "#0a0909" : "#000000",
     webPreferences: {
       partition: options.providerId === "youtube" ? YOUTUBE_SESSION_PARTITION : undefined,
       contextIsolation: true,
@@ -629,6 +658,16 @@ function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProvid
   }
 
   return playerWindow;
+}
+
+function closePlayerWindow(): void {
+  if (playerWindow && !playerWindow.isDestroyed()) {
+    playerWindow.removeAllListeners("closed");
+    playerWindow.close();
+  }
+
+  playerWindow = null;
+  playerWindowProviderId = null;
 }
 
 function openYouTubeLoginWindow(): BrowserWindow {
@@ -753,6 +792,17 @@ async function getProviderAccountStates(): Promise<ProviderAccountState[]> {
   });
 }
 
+/** What the app's own audio player should play: files on this computer, or a radio or audio link. */
+async function resolveTracks(selection: PlaylistRule["selection"]): Promise<LocalMediaTrack[]> {
+  return selection.providerId === "stream"
+    ? resolveStreamTracks(selection.playlistUrlOrId, selection.playlistTitle)
+    : resolveLocalMediaTracks(selection.localMedia ?? { filePaths: [], folderPaths: [] });
+}
+
+function getTracksLabel(selection: PlaylistRule["selection"]): string {
+  return selection.providerId === "stream" ? "Radio or link" : "Local media";
+}
+
 async function loadLocalPlayer(
   window: BrowserWindow,
   tracks: LocalMediaTrack[],
@@ -818,6 +868,10 @@ function hasConfiguredPlaylistSelection(selection: PlaylistRule["selection"]): b
   if (selection.providerId === "local") {
     const localMedia = selection.localMedia ?? { filePaths: [], folderPaths: [] };
     return localMedia.filePaths.length > 0 || localMedia.folderPaths.length > 0;
+  }
+
+  if (selection.providerId === "desktop-app") {
+    return true;
   }
 
   return Boolean(selection.playlistUrlOrId.trim() || selection.playlistId);

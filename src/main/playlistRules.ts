@@ -1,3 +1,4 @@
+import { normalizeDesktopAppId } from "./playlistProviders/desktopAppProvider";
 import type { PullEvent } from "./pullDetector";
 import type { PlaylistProviderId, PlaylistSelection } from "./playlistProviders";
 
@@ -117,13 +118,16 @@ export function normalizePlaylistSelection(
     normalized.source = "local";
     normalized.playlistUrlOrId = "";
   }
+  if (providerId === "desktop-app") {
+    normalized.desktopApp = normalizeDesktopAppId(selection.desktopApp);
+  }
 
   return normalized;
 }
 
 function normalizeStoredProviderId(providerId: StoredPlaylistProviderId | undefined): PlaylistProviderId {
-  if (providerId === "local") {
-    return "local";
+  if (providerId === "local" || providerId === "desktop-app" || providerId === "stream") {
+    return providerId;
   }
 
   return "youtube";

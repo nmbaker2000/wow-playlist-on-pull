@@ -37,3 +37,7 @@ jobs:
 
       - name: Test
         run: npm run test
+
+      - name: Play music sources through the real app
+        timeout-minutes: 5
+        run: npm run smoke:sources
