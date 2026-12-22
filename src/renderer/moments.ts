@@ -40,6 +40,10 @@ async function loadMoments(): Promise<void> {
   const api = window.wowPullPlaylist.fightMusic;
   api.onState(showFight);
   stopSongButton.addEventListener("click", () => {
+    if (isKeyOn()) {
+      void window.wowPullPlaylist.keyMusic.stopSong().catch(showKeyError);
+      return;
+    }
     void (fight?.rehearsal ? api.stopRehearsal() : api.stopSong()).catch(showMomentError);
   });
   rehearseButtons.forEach((button) => {
@@ -102,16 +106,20 @@ function createMomentIntro(options: MomentOptions): HTMLElement[] {
   about.className = "muted";
   about.textContent = options.about;
   const moment = (moments as FightMoments)[options.id];
-  return [about, createLengthPicker(moment)];
+  return [about, createLengthPicker(SONG_LENGTH_CHOICES, moment, scheduleMomentSave)];
 }
 
-function createLengthPicker(moment: FightMoments[FightMomentId]): HTMLElement {
+function createLengthPicker(
+  choices: Array<[seconds: number, text: string]>,
+  moment: FightMoments[FightMomentId],
+  save: () => void
+): HTMLElement {
   const picker = document.createElement("select");
-  SONG_LENGTH_CHOICES.forEach(([seconds, name]) => picker.append(new Option(name, String(seconds))));
+  choices.forEach(([seconds, name]) => picker.append(new Option(name, String(seconds))));
   picker.value = String(moment.seconds);
   picker.addEventListener("change", () => {
     moment.seconds = Number(picker.value);
-    scheduleMomentSave();
+    save();
   });
   return createLabel("Stops after", picker);
 }

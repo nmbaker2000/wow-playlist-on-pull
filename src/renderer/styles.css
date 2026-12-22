@@ -313,18 +313,20 @@ legend {
   top: 0;
   z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 24px;
+  gap: 8px clamp(16px, 2vw, 24px);
   padding: 22px 0 16px;
   background: var(--bg);
 }
 
 .page-nav button[data-view] {
+  flex: none;
   padding: 0;
   border-radius: 4px;
   background: none;
   color: var(--muted);
-  font: 500 27px/1.1 var(--font-title);
+  font: 500 clamp(25px, 2.5vw, 27px)/1.1 var(--font-title);
   font-variation-settings: "opsz" 11;
 }
 
@@ -340,8 +342,9 @@ legend {
   text-underline-offset: 9px;
 }
 
+/* A long message goes below the page names. */
 #saveNote {
-  flex: 1;
+  flex: 1 1 auto;
   color: var(--muted);
   font-size: 15px;
   text-align: right;
@@ -353,6 +356,10 @@ legend {
 }
 
 /* Setlist */
+
+.setlist-buttons {
+  padding-top: 20px;
+}
 
 .raid > h3 {
   display: flex;
@@ -592,10 +599,6 @@ details[open] > :not(summary) {
     height: auto;
     padding-inline: 20px;
     overflow: visible;
-  }
-
-  .page-nav {
-    flex-wrap: wrap;
   }
 
   .setup-group {

@@ -3,7 +3,8 @@ type DesktopAppId = "spotify" | "apple-music" | "last-used";
 type PlaylistProviderAccountActionId = "youtube-login";
 type PlaylistSelectionSource = "manual" | "account" | "local";
 type AppTheme = "dark" | "light";
-type View = "setlist" | "moments" | "recap" | "setup";
+type View = "setlist" | "moments" | "keys" | "share" | "recap" | "setup";
+type WantedSong = import("../main/sharing").SharingState["wanted"][number];
 
 interface PlaylistRule {
   id: string;
@@ -97,6 +98,8 @@ interface Raid {
   bosses: RaidBoss[];
 }
 
+type SavedSettings = Awaited<ReturnType<Window["wowPullPlaylist"]["getState"]>>["settings"];
+
 interface RaidBoss {
   name: string;
   /** Other names the combat log or an older setlist may use. */
@@ -133,7 +136,6 @@ const playbackVolumeInput = getElement<HTMLInputElement>("#playbackVolume");
 const playbackVolumeValue = getElement<HTMLOutputElement>("#playbackVolumeValue");
 const statusText = getElement<HTMLElement>("#statusText");
 const saveNote = getElement<HTMLElement>("#saveNote");
-const addEncounterButton = getElement<HTMLButtonElement>("#addEncounter");
 const setlist = getElement<HTMLElement>("#setlist");
 const viewButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("button[data-view]"));
 const pages = Array.from(document.querySelectorAll<HTMLElement>("[data-page]"));
@@ -165,6 +167,8 @@ let defaultCue: Cue = createCue({ id: DEFAULT_CUE_ID });
 let bossCues: Cue[] = [];
 /** Bosses from before Midnight. Kept off the setlist, but songs saved for them still play. */
 let olderCues: Cue[] = [];
+/** Songs from a shared setlist that did not travel, so they still have to be picked. */
+let wantedSongs: WantedSong[] = [];
 let openCueId: string | null = null;
 let awaitingProviderSignIn = false;
 let currentTheme: AppTheme = "dark";
@@ -246,12 +250,8 @@ async function bootstrap(): Promise<void> {
   const { settings, ...state } = await window.wowPullPlaylist.getState();
   providers = state.providers;
   isWatching = state.isWatching;
-  defaultCue = createCue({ id: DEFAULT_CUE_ID, selection: settings.defaultPlaylist.selection });
-  bossCues = RAIDS.flatMap((raid) =>
-    raid.bosses.map((boss) => createCue({ encounterName: boss.name, listed: true }))
-  );
-  settings.playlistRules.forEach(addSavedRule);
-  mergeSeenEncounters(settings.seenEncounters);
+  wantedSongs = (await window.wowPullPlaylist.sharing.getState()).wanted;
+  loadCues(settings);
 
   setTheme(settings.theme);
   logPathInput.value = settings.logPath ?? "";
@@ -272,7 +272,6 @@ async function bootstrap(): Promise<void> {
   testButton.addEventListener("click", () => void testPlaylist());
   testButton.dataset.rehearse = DEFAULT_CUE_ID;
   playbackVolumeInput.addEventListener("input", changePlaybackVolume);
-  addEncounterButton.addEventListener("click", addBoss);
   selectLogButton.addEventListener("click", () => void selectLog());
   discoverLogsButton.addEventListener("click", () => void discoverCombatLogs());
   preloadEnabledInput.addEventListener("change", scheduleSave);
@@ -324,6 +323,7 @@ async function bootstrap(): Promise<void> {
   });
 
   await loadMoments();
+  await loadKeys();
   await refreshConnectedPlaylistLibraries(state.providerAccounts);
 }
 
@@ -338,7 +338,7 @@ function getElement<T extends Element>(selector: string): T {
 function showView(view: View): void {
   document.body.dataset.view = view;
   viewButtons.forEach((button) => {
-    if (button.dataset.view === view) {
+    if (button.dataset.view === (view === "share" ? "setlist" : view)) {
       button.setAttribute("aria-current", "page");
     } else {
       button.removeAttribute("aria-current");
@@ -347,7 +347,6 @@ function showView(view: View): void {
   pages.forEach((page) => {
     page.hidden = page.dataset.page !== view;
   });
-  addEncounterButton.hidden = view !== "setlist";
 }
 
 /* Stage */
@@ -378,7 +377,7 @@ function updateStage(): void {
     listenButton.textContent = "Stop listening";
   } else if (isWatching) {
     stageTitle.textContent = "Listening";
-    stageCopy.textContent = "Music starts on the next boss pull.";
+    stageCopy.textContent = `Music starts on the next boss pull${hasKeySongs() ? " or key" : ""}.`;
     listenButton.textContent = "Stop listening";
   } else {
     stageTitle.textContent = "Not listening";
@@ -400,6 +399,7 @@ function updateStage(): void {
     row.dataset.playing = String(row.dataset.cueId === liveId);
   });
   updateFightStage();
+  updateKeyStage();
 }
 
 /** The boss cue that the main process picks for the current pull: by ID first, then by name. */
@@ -485,6 +485,43 @@ function getErrorMessage(error: unknown): string {
 
 /* Setlist */
 
+/** Fills the setlist from saved settings. */
+function loadCues(settings: Pick<SavedSettings, "defaultPlaylist" | "playlistRules" | "seenEncounters">): void {
+  defaultCue = createCue({ id: DEFAULT_CUE_ID, selection: settings.defaultPlaylist.selection });
+  bossCues = RAIDS.flatMap((raid) =>
+    raid.bosses.map((boss) => createCue({ encounterName: boss.name, listed: true }))
+  );
+  olderCues = [];
+  settings.playlistRules.forEach(addSavedRule);
+  mergeSeenEncounters(settings.seenEncounters);
+  for (const { slot } of wantedSongs) {
+    if (slot.kind === "boss" && !isOlderEncounter(slot.encounterId ?? "") && !bossCues.some((cue) => isSlotOfCue(slot, cue))) {
+      bossCues.push(createCue(slot));
+    }
+  }
+}
+
+function isSlotOfCue(slot: WantedSong["slot"], cue: Cue): boolean {
+  switch (slot.kind) {
+    case "default":
+      return cue.id === DEFAULT_CUE_ID;
+    case "moment":
+    case "key":
+      return cue.id === `${slot.kind}-${slot.id}`;
+    case "dungeon":
+      return cue.id === `key-dungeon-${slot.challengeId}`;
+    case "dungeon-boss":
+      return cue.id === `key-dungeon-boss-${slot.encounterId}`;
+  }
+  // Rows on the other pages can have the name of a raid boss too.
+  if (/^(moment|key)-/.test(cue.id)) {
+    return false;
+  }
+  return slot.encounterId && cue.encounterId
+    ? slot.encounterId === cue.encounterId
+    : Boolean(slot.encounterName) && isSameBoss(cue, slot.encounterName ?? "");
+}
+
 function createCue(input: Partial<Cue>): Cue {
   return {
     id: input.id ?? createRuleId(),
@@ -562,6 +599,14 @@ function isSameName(left: string, right: string): boolean {
   return short !== "" && (long === short || long.startsWith(`${short} `));
 }
 
+/** Every page where a song can be picked. */
+function renderSongPages(): void {
+  renderSetlist();
+  renderMoments();
+  renderKeySongs();
+  updateStage();
+}
+
 function renderSetlist(): void {
   const seasons = Array.from(new Set(RAIDS.map((raid) => raid.season))).map((season) => {
     const column = document.createElement("div");
@@ -582,7 +627,18 @@ function renderSetlist(): void {
   const columns = document.createElement("div");
   columns.className = "seasons";
   columns.append(...seasons);
-  setlist.replaceChildren(createCueRow(defaultCue), columns);
+  setlist.replaceChildren(createCueRow(defaultCue), createSetlistButtons(), columns);
+}
+
+function createSetlistButtons(): HTMLElement {
+  const buttons = document.createElement("div");
+  buttons.className = "buttons setlist-buttons";
+  const share = createButton("Share or load a setlist", () => void Share.open());
+  share.id = "openShare";
+  const add = createButton("Add a boss", addBoss);
+  add.id = "addEncounter";
+  buttons.append(share, add);
+  return buttons;
 }
 
 function createRaidSection(name: string, season: string, cues: Cue[]): HTMLElement {
@@ -626,8 +682,14 @@ function createCueRow(cue: Cue, options?: CueRowOptions): HTMLElement {
   const song = document.createElement("span");
   song.className = "cue-song";
   line.append(boss, song);
+  const wanted = wantedSongs.find(({ slot }) => isSlotOfCue(slot, cue));
+  const wantedNote = document.createElement("div");
+  wantedNote.className = "wanted-note";
 
   const updateLine = () => {
+    const isWanted = wanted !== undefined && wantedSongs.includes(wanted) && !hasConfiguredPlaylistSelection(cue.selection);
+    row.dataset.wanted = String(isWanted);
+    wantedNote.hidden = !isWanted;
     boss.textContent =
       cue === defaultCue
         ? "Default song"
@@ -636,7 +698,9 @@ function createCueRow(cue: Cue, options?: CueRowOptions): HTMLElement {
     row.dataset.empty = String(isEmpty);
     song.textContent = !isEmpty
       ? `${getSongName(cue.selection)}${cue.selection.shuffleEnabled ? ", shuffled" : ""}`
-      : options?.emptyText ?? (cue === defaultCue ? "Pick a song" : "Default");
+      : isWanted
+        ? `Pick yours: ${wanted.title}`
+        : options?.emptyText ?? (cue === defaultCue ? "Pick a song" : "Default");
   };
   updateLine();
 
@@ -649,6 +713,23 @@ function createCueRow(cue: Cue, options?: CueRowOptions): HTMLElement {
     updateStage();
     scheduleSave();
   }, options);
+  if (wanted) {
+    const text = document.createElement("p");
+    text.textContent = `The shared setlist has ${wanted.title} here. That song could not come along, so pick your own copy.`;
+    wantedNote.append(
+      text,
+      createButton("Skip it", () => {
+        void window.wowPullPlaylist.sharing
+          .forgetWanted(wanted.key)
+          .then((state) => {
+            wantedSongs = state.wanted;
+            updateLine();
+          })
+          .catch(showError);
+      })
+    );
+    editor.prepend(wantedNote);
+  }
   const showEditor = (isOpen: boolean) => {
     editor.hidden = !isOpen;
     line.setAttribute("aria-expanded", String(isOpen));
@@ -1324,9 +1405,7 @@ async function refreshProviderPlaylists(providerId: PlaylistProviderId): Promise
     providerPlaylistOptions.delete(providerId);
     showError(error);
   }
-  renderSetlist();
-  renderMoments();
-  updateStage();
+  renderSongPages();
 }
 
 async function disconnectProviderLibrary(providerId: PlaylistProviderId): Promise<void> {
@@ -1334,8 +1413,7 @@ async function disconnectProviderLibrary(providerId: PlaylistProviderId): Promis
     await window.wowPullPlaylist.disconnectProviderLibrary(providerId);
     providerPlaylistOptions.delete(providerId);
     renderProviderAccounts(await getFreshProviderAccounts());
-    renderSetlist();
-    updateStage();
+    renderSongPages();
     setStatus("Playlists disconnected.");
   } catch (error) {
     showError(error);

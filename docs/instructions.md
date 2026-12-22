@@ -36,13 +36,27 @@ Click a boss on the **Setlist** to pick its song. Every live Midnight raid boss 
 
 Each of your own files shows a waveform once the app has listened to it. The red line is where the song starts on a pull, which is the drop unless you drag it. **Reset** goes back to the drop, and **Test** plays the song the way a pull would. Press the same button again to hear how it ends.
 
+### Share them with your guild
+
+Click **Share or load a setlist** on the Setlist page. It lists your raid songs, the songs for after a fight and your Mythic+ songs. Untick anything you want to keep to yourself, then choose **Copy for Discord** or **Save as file**.
+
+To load a setlist, paste the whole message, or open the file, on the same page. Use **Try it** to hear a song first. Bosses that already have a song keep it unless you tick them. Songs marked **Pick yours** on the Setlist, Moments or Keys page are files your guildmate could not send, so pick your own copy. **Undo** takes the last setlist back.
+
 ## 4. Start The Pull
 
 Leave the app listening during the raid. When the app sees a pull start in the combat log, it opens the player window and starts the matching song. Use **Test song** before raid to check the default song and the volume, or on a boss to check its own song.
 
 Under **The pull** in **Setup** you can turn off starting at the drop, choose how the music ends, and keep the player window hidden.
 
-## 5. Look Back At The Night
+## 5. Add Music To Mythic+
+
+Open **Keys** to pick songs for a Mythic+ key: one for the run, one for bosses, and one each for finishing in time and over time. Below them, every dungeon and boss of the season can have its own. **Rehearse** plays a whole made-up key in half a minute.
+
+Listening works the same way as for raids: turn on combat logging and click **Start listening** before the key starts. If you abandon a key, click **Stop song**, because the game does not log it.
+
+![Songs for a Mythic+ key](images/keys.png)
+
+## 6. Look Back At The Night
 
 Every pull you listen for is saved on your computer and shown under **Recap**. The record on the left becomes the night: each band is one pull, from the rim inwards, as wide as the pull was long. Red bands are kills. Point at a bar next to a boss to light up its band.
 

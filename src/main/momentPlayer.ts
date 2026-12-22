@@ -141,13 +141,13 @@ export class MomentPlayer {
   }
 }
 
-function destroyWindow(window: BrowserWindow): void {
+export function destroyWindow(window: BrowserWindow): void {
   if (!window.isDestroyed()) {
     window.destroy();
   }
 }
 
-async function run(window: BrowserWindow, script: string): Promise<unknown> {
+export async function run(window: BrowserWindow, script: string): Promise<unknown> {
   if (window.isDestroyed()) {
     return undefined;
   }

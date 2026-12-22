@@ -45,9 +45,17 @@ jobs:
         timeout-minutes: 5
         run: npm run smoke:night
 
+      - name: Share a setlist between two copies of the app
+        timeout-minutes: 5
+        run: npm run smoke:sharing
+
       - name: Check wipes, kills and quick repulls
         timeout-minutes: 6
         run: npm run smoke:pulls
+
+      - name: Play Mythic+ keys to the app
+        timeout-minutes: 5
+        run: npm run smoke:keys
 
   hard-nights:
     name: Trouble and long nights
