@@ -40,6 +40,8 @@ interface PendingReply {
 }
 
 const REPLY_TIMEOUT_MS = 15_000;
+/** PowerShell can take long to start on a busy PC. Giving up early would only start it over. */
+const FIRST_REPLY_TIMEOUT_MS = 45_000;
 
 /**
  * Reads one JSON command per line and answers each with one JSON line. It stays running between
@@ -127,6 +129,7 @@ const APP_ID_PATTERNS: Record<DesktopAppId, string> = {
 
 export class WindowsMediaControls implements MediaControls {
   private helper: ChildProcessWithoutNullStreams | null = null;
+  private hasAnswered = false;
   private nextId = 1;
   private readonly pending = new Map<number, PendingReply>();
 
@@ -145,7 +148,7 @@ export class WindowsMediaControls implements MediaControls {
         // A stuck helper would hold up every later command, so start a new one next time.
         helper.kill();
         this.closeHelper(helper, "Windows media controls did not answer.");
-      }, REPLY_TIMEOUT_MS);
+      }, this.hasAnswered ? REPLY_TIMEOUT_MS : FIRST_REPLY_TIMEOUT_MS);
       this.pending.set(id, { resolve, reject, timeout });
       helper.stdin.write(
         `${JSON.stringify({
@@ -177,6 +180,7 @@ export class WindowsMediaControls implements MediaControls {
       windowsHide: true
     });
     let problem = "";
+    this.hasAnswered = false;
 
     createInterface({ input: helper.stdout }).on("line", (line) => this.acceptReply(line));
     helper.stderr.on("data", (chunk: Buffer) => {
@@ -197,6 +201,7 @@ export class WindowsMediaControls implements MediaControls {
       return;
     }
 
+    this.hasAnswered = true;
     const pending = this.pending.get(reply.id);
     if (!pending) {
       return;
