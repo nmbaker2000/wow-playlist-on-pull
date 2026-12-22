@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PullEvent } from "../pullDetector";
 import { readPullsFromCombatLog } from "./combatLogImport";
-import { readNowPlaying } from "./nowPlaying";
+import { readNowPlaying, type SongSource } from "./nowPlaying";
 import { RaidHistoryStore, type RaidHistory } from "./raidHistoryStore";
 import { groupRaidNights, summarizeHistory, type RaidNight, type RaidTotals } from "./raidNights";
 import { createRaidPull, mergePulls, type RaidPull } from "./raidPull";
@@ -23,6 +23,8 @@ interface RaidRecapOptions {
 
 interface Player {
   window: BrowserWindow | null;
+  /** Music in another app, such as Spotify. */
+  desktopApp?: SongSource;
   /** Used when the player cannot name the song. Leave out when no music is playing. */
   playlistTitle?: string;
 }
@@ -59,7 +61,7 @@ export class RaidRecap {
 
   private async savePull(started: PullEvent | null, ended: PullEvent, player: Player): Promise<void> {
     const song =
-      (await readNowPlaying(player.window)) ?? (player.playlistTitle ? { title: player.playlistTitle } : undefined);
+      (await readNowPlaying(player.window, player.desktopApp)) ?? (player.playlistTitle ? { title: player.playlistTitle } : undefined);
     const pull = createRaidPull(started, ended, new Date(), song);
     if (pull) {
       await this.addPulls([pull]);

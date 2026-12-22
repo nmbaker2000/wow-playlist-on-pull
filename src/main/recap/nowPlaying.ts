@@ -4,6 +4,11 @@ import type { RaidSong } from "./raidPull";
 
 const READ_TIMEOUT_MS = 1_500;
 
+export interface SongSource {
+  /** Null when it is not the one playing. */
+  readSong(): Promise<unknown>;
+}
+
 /** YouTube reports its song through the media session. The local player only shows it as a heading. */
 const READ_SONG_SCRIPT = `(() => {
   const metadata = navigator.mediaSession?.metadata;
@@ -14,8 +19,15 @@ const READ_SONG_SCRIPT = `(() => {
 })()`;
 
 /** Call before the player is told to stop. Scripts run in order, so this one still sees the song. */
-export async function readNowPlaying(window: BrowserWindow | null): Promise<RaidSong | undefined> {
-  if (!window || window.isDestroyed()) {
+export async function readNowPlaying(
+  window: BrowserWindow | null,
+  desktopApp?: SongSource
+): Promise<RaidSong | undefined> {
+  const song =
+    window && !window.isDestroyed()
+      ? window.webContents.executeJavaScript(READ_SONG_SCRIPT)
+      : desktopApp?.readSong();
+  if (!song) {
     return undefined;
   }
 
@@ -25,7 +37,7 @@ export async function readNowPlaying(window: BrowserWindow | null): Promise<Raid
     timer = setTimeout(() => resolve(null), READ_TIMEOUT_MS);
   });
   try {
-    return normalizeSong(await Promise.race([window.webContents.executeJavaScript(READ_SONG_SCRIPT), timeout]));
+    return normalizeSong(await Promise.race([song, timeout]));
   } catch {
     return undefined;
   } finally {

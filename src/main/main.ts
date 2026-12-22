@@ -338,31 +338,8 @@ ipcMain.handle("app:start-watching", async () => {
   tailer.on("line", (line) => {
     const pullEvent = detector.acceptLine(line);
     fightMusic.acceptLine(line, pullEvent);
-    if (!pullEvent) {
-      return;
-    }
-
-    raidRecap.acceptPullEvent(pullEvent, {
-      window: playerWindow,
-      playlistTitle: playerStatus === "playing" ? getPlaybackSelection(pullEvent).playlistTitle : undefined
-    });
-    mainWindow?.webContents.send("app:pull-event", pullEvent);
-
-    if (pullEvent.type === "pull-started") {
-      addSeenEncounter(pullEvent);
-      sendPullActivity(pullEvent);
-      void startConfiguredPlaylist(pullEvent)
-        .then(() => fightMusic.pullSongStarted())
-        .catch((error) => {
-          sendPlayerError(error);
-        });
-    } else {
-      sendPullActivity(pullEvent);
-      void stopConfiguredPlaylist({
-        rePreload: settings.preloadEnabled && tailer !== null,
-        closeWindow: false
-      });
-      sendActivity("Playlist stopped");
+    if (pullEvent) {
+      acceptPullEvent(pullEvent);
     }
   });
 
@@ -467,17 +444,38 @@ ipcMain.handle("app:disconnect-provider-library", async (_event, providerId: Pla
   return state;
 });
 
-/** Stops the song of a pull whose end will not be logged, because the game closed or its log stopped. */
-function endUnfinishedPull(): void {
-  const pullEvent = detector.endUnfinishedPull();
-  if (!pullEvent) {
+/** Starts or stops the pull song and saves the pull for the recap. */
+function acceptPullEvent(pullEvent: PullEvent): void {
+  // Before the music stops, so the recap can still read the song.
+  raidRecap.acceptPullEvent(pullEvent, {
+    window: playerWindow,
+    desktopApp: desktopAppPlayer,
+    playlistTitle: playerStatus === "playing" ? getPlaybackSelection(pullEvent).playlistTitle : undefined
+  });
+  mainWindow?.webContents.send("app:pull-event", pullEvent);
+  if (pullEvent.type === "pull-started") {
+    addSeenEncounter(pullEvent);
+  }
+  sendPullActivity(pullEvent);
+
+  if (pullEvent.type === "pull-started") {
+    void startConfiguredPlaylist(pullEvent)
+      .then(() => fightMusic.pullSongStarted())
+      .catch(sendPlayerError);
     return;
   }
 
-  mainWindow?.webContents.send("app:pull-event", pullEvent);
-  sendPullActivity(pullEvent);
   void stopConfiguredPlaylist({ rePreload: settings.preloadEnabled && tailer !== null, closeWindow: false });
   sendActivity("Playlist stopped");
+}
+
+/** Ends a pull whose end will not be logged, because the game closed or its log stopped. */
+function endUnfinishedPull(): void {
+  const pullEvent = detector.endUnfinishedPull();
+  if (pullEvent) {
+    fightMusic.acceptLine(pullEvent.rawLine, pullEvent);
+    acceptPullEvent(pullEvent);
+  }
 }
 
 function stopWatchingLog(): void {
@@ -680,7 +678,7 @@ async function stopConfiguredPlaylist(options: { rePreload: boolean; closeWindow
 /** Loads a song into a hidden window and leaves it paused at the start. */
 async function loadPausedSong(window: BrowserWindow, selection: PlaylistRule["selection"]): Promise<void> {
   if (getPlaybackRoute(selection.providerId) === "local-media") {
-    const tracks = await resolveLocalMediaTracks(selection.localMedia ?? { filePaths: [], folderPaths: [] });
+    const tracks = await resolveTracks(selection);
     if (tracks.length === 0) {
       throw new Error("None of the chosen files can be played. They may have been moved.");
     }
@@ -698,6 +696,7 @@ async function loadPausedSong(window: BrowserWindow, selection: PlaylistRule["se
 }
 
 function holdPullSong(): void {
+  void desktopAppPlayer.hold().catch(sendPlayerError);
   const window = playerWindow;
   if (!window || window.isDestroyed()) {
     return;
@@ -714,6 +713,7 @@ function holdPullSong(): void {
 }
 
 function resumePullSong(): void {
+  void desktopAppPlayer.resume().catch(sendPlayerError);
   clearTimeout(holdMuteTimer);
   if (!playerWindow || playerWindow.isDestroyed()) {
     return;

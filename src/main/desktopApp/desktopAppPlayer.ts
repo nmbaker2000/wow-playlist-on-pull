@@ -73,6 +73,28 @@ export class DesktopAppPlayer {
     }
   }
 
+  /** Pauses the app during a pull, to be picked up again by resume(). */
+  async hold(): Promise<void> {
+    if (this.active) {
+      await this.controls.send("pause", this.active);
+    }
+  }
+
+  async resume(): Promise<void> {
+    if (this.active) {
+      await this.controls.send("play", this.active);
+    }
+  }
+
+  /** The song in the app that this player started, or null when it started none. Can be asked just before stop(). */
+  async readSong(): Promise<{ title?: string; artist?: string } | null> {
+    if (!this.active) {
+      return null;
+    }
+    const { title, artist } = await this.controls.send("status", this.active);
+    return { title, artist };
+  }
+
   dispose(): void {
     this.controls.dispose();
   }

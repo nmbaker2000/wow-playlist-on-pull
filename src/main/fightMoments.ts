@@ -42,7 +42,10 @@ export function hasSong(selection: PlaylistSelection): boolean {
 }
 
 function readSelection(selection: PlaylistSelection | undefined): PlaylistSelection {
-  return selection ? normalizePlaylistSelection(selection) : createManualPlaylistSelection("youtube", "");
+  // A moment plays while the pull song waits, and a music app can only do one of the two.
+  return selection && selection.providerId !== "desktop-app"
+    ? normalizePlaylistSelection(selection)
+    : createManualPlaylistSelection("youtube", "");
 }
 
 function readNumber(value: unknown, min: number, max: number, fallback: number): number {

@@ -27,3 +27,12 @@ test("broken values fall back or are clamped", () => {
   assert.equal(moments.finalPush.healthPercent, 50);
   assert.equal(moments.wipe.seconds, 15);
 });
+
+test("a radio link can be a moment, but another music app cannot", () => {
+  const moments = normalizeFightMoments({
+    kill: { selection: { providerId: "stream", playlistUrlOrId: "https://radio.example/live" } },
+    wipe: { selection: { providerId: "desktop-app", playlistUrlOrId: "spotify:track:4uLU6hMCjMI75M1A2tKUQC" } }
+  });
+  assert.equal(hasSong(moments.kill.selection), true);
+  assert.equal(hasSong(moments.wipe.selection), false);
+});

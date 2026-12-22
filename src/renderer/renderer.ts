@@ -693,7 +693,8 @@ function createCueEditor(cue: Cue, onChange: () => void, options?: CueRowOptions
   fields.className = "cue-fields";
   const selectionsByProvider = new Map<PlaylistProviderId, PlaylistSelection>();
 
-  for (const provider of providers) {
+  // A moment plays while the pull song waits, and a music app can only do one of the two.
+  for (const provider of providers.filter((item) => !options || item.id !== "desktop-app")) {
     const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = "radio";
