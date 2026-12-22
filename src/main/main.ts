@@ -281,8 +281,7 @@ ipcMain.handle("app:start-watching", async () => {
   detector = new PullDetector();
   tailer = new CombatLogTailer(settings.logPath);
 
-  tailer.on("line", (line) => {
-    const pullEvent = detector.acceptLine(line);
+  const handlePullEvent = (pullEvent: PullEvent | null) => {
     if (!pullEvent) {
       return;
     }
@@ -303,6 +302,16 @@ ipcMain.handle("app:start-watching", async () => {
       });
       sendActivity("Playlist stopped");
     }
+  };
+
+  tailer.on("line", (line) => handlePullEvent(detector.acceptLine(line)));
+  tailer.on("quiet", () => handlePullEvent(detector.endUnfinishedPull()));
+  tailer.on("switched", (logPath) => {
+    handlePullEvent(detector.endUnfinishedPull());
+    settings.logPath = logPath;
+    void persistSettings();
+    mainWindow?.webContents.send("app:log-path", logPath);
+    sendActivity(`Reading ${path.basename(logPath)}`);
   });
 
   tailer.on("error", (error) => {

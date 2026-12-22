@@ -33,3 +33,6 @@ jobs:
 
       - name: Test
         run: npm run test
+
+      - name: Play made-up raids to the app
+        run: npm run smoke:raid

@@ -11,10 +11,10 @@ export interface PullEvent {
 }
 
 const RETAIL_RAID_DIFFICULTY_IDS = new Set([14, 15, 16, 17]);
+const MAX_DUNGEON_GROUP_SIZE = 5;
 
 export class PullDetector {
-  private inPull = false;
-  private activeEncounterId: string | null = null;
+  private activePull: PullEvent | null = null;
 
   acceptLine(line: string): PullEvent | null {
     if (!isEncounterLine(line)) {
@@ -27,21 +27,20 @@ export class PullDetector {
     }
 
     if (parsed.eventName === "ENCOUNTER_START") {
-      if (this.inPull) {
+      const encounterId = parsed.fields[0];
+      // A pull whose end was never logged must not block the next boss.
+      if (this.activePull && encounterId === this.activePull.encounterId) {
         return null;
       }
 
-      const encounterId = parsed.fields[0];
       const encounterName = stripQuotes(parsed.fields[1]);
       const difficultyId = parseNumericField(parsed.fields[2]);
       const groupSize = parseNumericField(parsed.fields[3]);
-      if (!isRetailRaidDifficulty(difficultyId)) {
+      if (!isRaidPull(difficultyId, groupSize)) {
         return null;
       }
 
-      this.inPull = true;
-      this.activeEncounterId = encounterId ?? null;
-      return {
+      this.activePull = {
         type: "pull-started",
         timestamp: parsed.timestamp,
         encounterId,
@@ -50,20 +49,20 @@ export class PullDetector {
         groupSize: groupSize ?? undefined,
         rawLine: line
       };
+      return this.activePull;
     }
 
     if (parsed.eventName === "ENCOUNTER_END") {
-      if (!this.inPull) {
+      if (!this.activePull) {
         return null;
       }
 
       const encounterId = parsed.fields[0];
-      if (this.activeEncounterId && encounterId !== this.activeEncounterId) {
+      if (this.activePull.encounterId && encounterId !== this.activePull.encounterId) {
         return null;
       }
 
-      this.inPull = false;
-      this.activeEncounterId = null;
+      this.activePull = null;
       return {
         type: "pull-ended",
         timestamp: parsed.timestamp,
@@ -77,6 +76,22 @@ export class PullDetector {
 
     return null;
   }
+
+  /** Ends a pull that the log says nothing more about, such as when the game closed in the middle of it. */
+  endUnfinishedPull(): PullEvent | null {
+    const pull = this.activePull;
+    this.activePull = null;
+    return pull && { ...pull, type: "pull-ended" };
+  }
+}
+
+/** Raid modes with IDs outside the usual four exist, so any group too big for a dungeon counts as a raid. */
+function isRaidPull(difficultyId: number | null, groupSize: number | null): difficultyId is number {
+  if (difficultyId === null) {
+    return false;
+  }
+
+  return RETAIL_RAID_DIFFICULTY_IDS.has(difficultyId) || (groupSize ?? 0) > MAX_DUNGEON_GROUP_SIZE;
 }
 
 function isEncounterLine(line: string): boolean {
@@ -149,8 +164,4 @@ function parseNumericField(value: string | undefined): number | null {
 
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
-}
-
-function isRetailRaidDifficulty(difficultyId: number | null): difficultyId is number {
-  return difficultyId !== null && RETAIL_RAID_DIFFICULTY_IDS.has(difficultyId);
 }

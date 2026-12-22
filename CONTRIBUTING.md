@@ -18,7 +18,12 @@ Run these before opening a pull request:
 ```powershell
 npm run typecheck
 npm run test
+npm run smoke:raid
 ```
+
+`npm run smoke:raid` opens the app and plays made-up raids to it. To hear a raid you recorded, use `npm run replay`, which writes a combat log into a folder with its original timing. Run it without arguments to see how.
+
+Never commit lines from a real combat log, because they name other players. Build made-up ones with `scripts/replay/madeUpLog.mjs`.
 
 For a local Windows installer build:
 
