@@ -96,7 +96,9 @@ const state = {
   },
   providers: [
     { id: "youtube", label: "YouTube" },
-    { id: "local", label: "Local Media" }
+    { id: "local", label: "Local Media" },
+    { id: "desktop-app", label: "Music app" },
+    { id: "stream", label: "Radio or link" }
   ],
   providerAccounts: [
     {

@@ -18,7 +18,9 @@ The record shows the state at a glance: grey light when the app is off, red ligh
 
 ## 2. Choose Where Music Comes From
 
-Every song on the setlist can come from YouTube or your own files. You can use manual YouTube URLs without OAuth, connect a YouTube playlist library to choose account playlists, or use local media files and folders.
+Every song on the setlist can come from YouTube, your own files, a music app such as Spotify or Apple Music, or a radio or audio link. You can use manual YouTube URLs without OAuth, connect a YouTube playlist library to choose account playlists, or use local media files and folders.
+
+For a music app, play something in it once and pause it with your raid music queued. The pull resumes it and the end of the pull pauses it.
 
 For dependable ad-free YouTube playback, sign in with a YouTube Premium account under **YouTube** in **Setup**.
 

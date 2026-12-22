@@ -1,7 +1,10 @@
-export type PlaylistProviderId = "youtube" | "local";
+export type PlaylistProviderId = "youtube" | "local" | "desktop-app" | "stream";
 export type PlaylistProviderAccountActionId = "youtube-login";
 
 export type PlaylistSelectionSource = "manual" | "account" | "local";
+
+/** "last-used" is whichever app Windows shows in its own media controls. */
+export type DesktopAppId = "spotify" | "apple-music" | "last-used";
 
 export interface LocalMediaSelection {
   filePaths: string[];
@@ -16,6 +19,7 @@ export interface PlaylistSelection {
   source: PlaylistSelectionSource;
   shuffleEnabled: boolean;
   localMedia?: LocalMediaSelection;
+  desktopApp?: DesktopAppId;
 }
 
 export interface PlaylistInput {
@@ -24,6 +28,7 @@ export interface PlaylistInput {
   source?: PlaylistSelectionSource;
   shuffleEnabled?: boolean;
   localMedia?: LocalMediaSelection;
+  desktopApp?: DesktopAppId;
 }
 
 export interface ProviderPlaylistOption {
