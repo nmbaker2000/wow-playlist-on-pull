@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import type { randomBytes } from "node:crypto";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -266,11 +267,18 @@ test("connect completes the browser sign-in and stores the token", async (t) => 
   );
 });
 
-test("PKCE challenge is the URL-safe SHA-256 of the verifier", () => {
-  const { codeVerifier, codeChallenge } = createYouTubeOAuthPkcePair();
+test("PKCE pair matches the RFC 7636 example", () => {
+  // Published example from RFC 7636, appendix B.
+  const codeVerifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+  const fixedRandomBytes = ((size: number) => {
+    assert.equal(size, 32);
+    return Buffer.from(codeVerifier, "base64url");
+  }) as unknown as typeof randomBytes;
 
-  assert.match(codeVerifier, /^[A-Za-z0-9_-]{43}$/);
-  assert.equal(codeChallenge, createHash("sha256").update(codeVerifier).digest("base64url"));
+  assert.deepEqual(createYouTubeOAuthPkcePair(fixedRandomBytes), {
+    codeVerifier,
+    codeChallenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+  });
 });
 
 test("authorization URL requests offline read-only access with PKCE", () => {
