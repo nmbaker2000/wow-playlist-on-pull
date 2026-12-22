@@ -5,164 +5,129 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' file:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Local Media Player</title>
+    <link rel="stylesheet" href="./theme.css" />
     <style>
       :root {
         color-scheme: dark;
-        font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-        background: #0d100f;
-        color: #ece8dc;
-        --font-display: Bahnschrift, "Segoe UI Variable Display", "Arial Narrow", "Segoe UI", sans-serif;
-        --font-code: "Cascadia Mono", Consolas, monospace;
-        --panel: rgba(20, 23, 21, 0.94);
-        --border: rgba(223, 226, 214, 0.14);
-        --muted: #898d81;
-        --muted-strong: #c8c4b8;
-        --accent: #78a99a;
-        --amber: #c7953e;
+      }
+
+      * {
+        box-sizing: border-box;
+        min-width: 0;
       }
 
       body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background:
-          linear-gradient(180deg, rgba(236, 232, 220, 0.035), transparent 240px),
-          repeating-linear-gradient(90deg, rgba(223, 226, 214, 0.028) 0, rgba(223, 226, 214, 0.028) 1px, transparent 1px, transparent 64px),
-          repeating-linear-gradient(0deg, rgba(223, 226, 214, 0.022) 0, rgba(223, 226, 214, 0.022) 1px, transparent 1px, transparent 18px),
-          #0d100f;
-      }
-
-      main {
+        --size: min(104vh, 72vw);
         position: relative;
-        width: min(760px, calc(100vw - 48px));
-        display: grid;
-        gap: 18px;
-        padding: 26px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: var(--panel);
-        box-shadow: 0 26px 80px rgba(0, 0, 0, 0.45);
-        overflow: hidden;
-      }
-
-      main::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        background:
-          linear-gradient(180deg, rgba(199, 149, 62, 0.12), transparent 92px),
-          repeating-linear-gradient(90deg, transparent 0, transparent 31px, rgba(223, 226, 214, 0.035) 32px),
-          repeating-linear-gradient(0deg, transparent 0, transparent 15px, rgba(223, 226, 214, 0.03) 16px);
-      }
-
-      main > * {
-        position: relative;
-      }
-
-      .topline {
         display: flex;
-        align-items: center;
+        flex-direction: column;
         justify-content: space-between;
-        gap: 14px;
+        height: 100vh;
+        margin: 0;
+        padding: 44px;
+        overflow: hidden;
+        background: var(--black);
+        color: var(--ivory);
+        font: 15px/1.5 var(--font-body);
+      }
+
+      .record {
+        position: absolute;
+        top: calc(50vh - var(--size) / 2 - 40px);
+        right: calc(var(--size) * -0.3);
+      }
+
+      .record .arm {
+        display: none;
+      }
+
+      header,
+      footer {
+        position: relative;
+        width: min(46%, 520px);
       }
 
       h1 {
-        margin: 0;
-        font-family: var(--font-display);
-        font-size: clamp(1.8rem, 3vw, 2.7rem);
-        font-weight: 700;
-        letter-spacing: 0;
-        line-height: 1.05;
+        display: -webkit-box;
+        margin: 10px 0 14px;
+        padding-bottom: 6px;
+        overflow: hidden;
+        font: 500 clamp(40px, 5.6vw, 72px) / 1.03 var(--font-title);
+        letter-spacing: -0.015em;
+        overflow-wrap: anywhere;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 4;
       }
 
       p {
         margin: 0;
-        color: var(--muted-strong);
+        color: var(--ash);
         overflow-wrap: anywhere;
       }
 
-      .label,
-      #counter {
-        color: var(--amber);
-        font-family: var(--font-code);
-        font-size: 0.75rem;
-        font-weight: 900;
-        text-transform: uppercase;
+      strong {
+        color: var(--ivory);
+        font-weight: 500;
       }
 
-      .meta-grid {
+      footer {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
-      }
-
-      .meta-card {
-        display: grid;
-        gap: 6px;
-        min-height: 72px;
-        padding: 12px;
-        border: 1px solid var(--border);
-        border-left: 3px solid var(--amber);
-        border-radius: 6px;
-        background: rgba(223, 226, 214, 0.055);
-      }
-
-      .meta-card span {
-        color: var(--muted);
-        font-family: var(--font-code);
-        font-size: 0.76rem;
-        font-weight: 900;
-        text-transform: uppercase;
-      }
-
-      .meta-card strong {
-        overflow: hidden;
-        color: #ece8dc;
-        font-family: var(--font-display);
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        gap: 18px;
       }
 
       audio {
         width: 100%;
-        accent-color: var(--amber);
       }
 
-      @media (max-width: 640px) {
-        .topline,
-        .meta-grid {
-          grid-template-columns: 1fr;
-          display: grid;
-        }
+      footer p {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 24px;
       }
     </style>
   </head>
-  <body>
-    <main>
-      <div class="topline">
-        <p class="label">Now firing</p>
-        <p id="counter">Local Media</p>
-      </div>
+  <body data-mood="ready">
+    <header>
+      <p id="counter">Local Media</p>
       <h1 id="title">Ready</h1>
-      <div class="meta-grid">
-        <div class="meta-card">
-          <span>Source</span>
-          <strong id="source">Local files</strong>
-        </div>
-        <div class="meta-card">
-          <span>Queue</span>
-          <strong id="queueState">0 tracks</strong>
-        </div>
-        <div class="meta-card">
-          <span>Shuffle</span>
-          <strong id="shuffleState">Off</strong>
-        </div>
-      </div>
       <p id="path"></p>
+    </header>
+    <div class="record" aria-hidden="true">
+      <svg class="label" viewBox="0 0 200 200">
+        <defs>
+          <path id="labelArc" d="M100 100m-70 0a70 70 0 0 1 140 0" />
+        </defs>
+        <circle class="paper" cx="100" cy="100" r="100" />
+        <circle class="rule" cx="100" cy="100" r="90" />
+        <circle class="rule" cx="100" cy="100" r="34" />
+        <text text-anchor="middle"><textPath href="#labelArc" startOffset="50%">Pull Playlist</textPath></text>
+        <text x="100" y="164" text-anchor="middle">Side A</text>
+        <circle class="hole" cx="100" cy="100" r="5" />
+      </svg>
+      <svg class="arm" viewBox="0 0 120 380">
+        <defs>
+          <linearGradient id="steel">
+            <stop offset="0" stop-color="#6f6967" />
+            <stop offset="0.4" stop-color="#f3eeea" />
+            <stop offset="1" stop-color="#4a4544" />
+          </linearGradient>
+        </defs>
+        <circle cx="74" cy="53" r="30" fill="#1b1918" />
+        <circle cx="74" cy="53" r="29.5" fill="none" stroke="#575150" />
+        <path d="M70 6h8v262l-34 62-7-4 33-60z" fill="url(#steel)" />
+        <rect x="64" y="4" width="20" height="30" rx="3" fill="#2b2726" stroke="#575150" />
+        <circle cx="74" cy="53" r="11" fill="url(#steel)" />
+        <path d="M45 318l15 8-19 35-15-8z" fill="#2b2726" stroke="#575150" />
+      </svg>
+    </div>
+    <footer>
       <audio id="audio" controls></audio>
-    </main>
+      <p>
+        <span>From: <strong id="source">Local files</strong></span>
+        <span>Queue: <strong id="queueState">0 tracks</strong></span>
+        <span>Shuffle: <strong id="shuffleState">Off</strong></span>
+      </p>
+    </footer>
     <script src="./localPlayer.js"></script>
   </body>
 </html>

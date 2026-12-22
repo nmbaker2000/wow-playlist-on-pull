@@ -6,6 +6,7 @@ interface LocalMediaTrack {
 
 interface LocalPlayerQueueInput {
   tracks: LocalMediaTrack[];
+  playlistTitle?: string;
   shuffleEnabled: boolean;
   preloadOnly: boolean;
   volume: number;
@@ -22,10 +23,12 @@ const shuffleState = document.querySelector<HTMLElement>("#shuffleState");
 let queue: LocalMediaTrack[] = [];
 let currentIndex = 0;
 let currentShuffleEnabled = false;
+let playlistTitle = "";
 
 function loadQueue(input: LocalPlayerQueueInput): void {
   setVolume(input.volume);
   currentShuffleEnabled = input.shuffleEnabled;
+  playlistTitle = input.playlistTitle ?? "";
   queue = input.shuffleEnabled ? shuffleTracks(input.tracks) : [...input.tracks];
   currentIndex = 0;
   updateQueueMeta();
@@ -111,7 +114,7 @@ function updateQueueMeta(): void {
   }
 
   if (source) {
-    source.textContent = queue.length > 0 ? getSourceLabel(queue[currentIndex]?.originalPath ?? "") : "Local files";
+    source.textContent = playlistTitle || (queue.length > 0 ? getSourceLabel(queue[currentIndex]?.originalPath ?? "") : "Local files");
   }
 }
 
@@ -126,6 +129,11 @@ function getSourceLabel(filePath: string): string {
 }
 
 audio?.addEventListener("ended", playNextTrack);
+for (const eventName of ["play", "pause", "ended", "emptied"]) {
+  audio?.addEventListener(eventName, () => {
+    document.body.dataset.mood = audio.paused || audio.ended ? "ready" : "playing";
+  });
+}
 
 type LocalPlayerWindow = Window & {
   localMediaPlayer: {

@@ -104,13 +104,14 @@ test("migrates removed Apple Music Web settings to YouTube", () => {
   );
 });
 
-test("migration preserves local media selections", () => {
+test("migration preserves local media selections and their name", () => {
   assert.deepEqual(
     migratePlaylistRuleSettings({
       providerId: "local",
       selection: {
         providerId: "local",
         playlistUrlOrId: "ignored",
+        playlistTitle: "Raid night",
         source: "local",
         shuffleEnabled: true,
         localMedia: {
@@ -125,6 +126,7 @@ test("migration preserves local media selections", () => {
       selection: {
         providerId: "local",
         playlistUrlOrId: "",
+        playlistTitle: "Raid night",
         source: "local",
         shuffleEnabled: true,
         localMedia: {
@@ -196,4 +198,23 @@ test("migration maps unknown legacy providers to YouTube", () => {
       selection: createManualPlaylistSelection("youtube", "PLlegacy")
     }
   );
+});
+
+test("matches a boss name without its title or punctuation, but not a different boss", () => {
+  const rule: PlaylistRule = {
+    id: "chimaerus",
+    label: "Chimaerus",
+    providerId: "youtube",
+    playlistUrlOrId: "PLboss",
+    selection: createManualPlaylistSelection("youtube", "PLboss"),
+    encounterName: "Chimaerus, the Undreamt God",
+    isDefault: false
+  };
+  const select = (encounterName: string) =>
+    selectPlaylistRule([defaultRule, rule], { encounterId: "1", encounterName }).id;
+
+  assert.equal(select("Chimaerus the Undreamt God"), "chimaerus");
+  assert.equal(select("Chimaerus"), "chimaerus");
+  assert.equal(select("Chim"), "default");
+  assert.equal(select("Rotmire"), "default");
 });

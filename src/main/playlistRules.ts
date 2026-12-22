@@ -157,9 +157,9 @@ export function selectPlaylistRule(
   }
 
   if (pullEvent.encounterName) {
-    const encounterName = normalizeEncounterName(pullEvent.encounterName);
+    const encounterName = pullEvent.encounterName;
     const encounterNameMatch = rules.find(
-      (rule) => rule.encounterName && normalizeEncounterName(rule.encounterName) === encounterName
+      (rule) => rule.encounterName && isSameEncounterName(rule.encounterName, encounterName)
     );
 
     if (encounterNameMatch) {
@@ -170,6 +170,18 @@ export function selectPlaylistRule(
   return defaultRule;
 }
 
+/** Ignores punctuation and a missing title, so "Chimaerus" matches "Chimaerus, the Undreamt God". */
+function isSameEncounterName(left: string, right: string): boolean {
+  const [short, long] = [normalizeEncounterName(left), normalizeEncounterName(right)].sort(
+    (a, b) => a.length - b.length
+  );
+  return short !== "" && (long === short || long.startsWith(`${short} `));
+}
+
 function normalizeEncounterName(value: string): string {
-  return value.trim().toLocaleLowerCase();
+  return value
+    .toLocaleLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 }

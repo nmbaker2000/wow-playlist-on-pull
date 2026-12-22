@@ -32,24 +32,24 @@ const state = {
     playlistRules: [
       {
         id: "rule-1",
-        label: "Dimensius, the All-Devouring",
+        label: "Ula'tek",
         providerId: "youtube",
         playlistUrlOrId: "https://www.youtube.com/watch?v=demo",
         selection: {
           providerId: "youtube",
-          playlistId: "YT-Dimensius",
+          playlistId: "YT-Final",
           playlistTitle: "Final Boss Burn",
           playlistUrlOrId: "https://www.youtube.com/watch?v=demo",
           source: "manual",
           shuffleEnabled: false
         },
-        encounterId: "3133",
-        encounterName: "Dimensius, the All-Devouring",
+        encounterId: "3401",
+        encounterName: "Ula'tek",
         isDefault: false
       },
       {
         id: "rule-2",
-        label: "Rik Reverb",
+        label: "Sszorak",
         providerId: "local",
         playlistUrlOrId: "",
         selection: {
@@ -62,17 +62,37 @@ const state = {
             folderPaths: ["C:\\\\Music\\\\Raid Night"]
           }
         },
-        encounterId: "3014",
-        encounterName: "Rik Reverb",
+        encounterId: "3402",
+        encounterName: "Sszorak",
+        isDefault: false
+      },
+      {
+        id: "rule-3",
+        label: "The Twin Fangs",
+        providerId: "youtube",
+        playlistUrlOrId: "PL-Casino",
+        selection: {
+          providerId: "youtube",
+          playlistId: "PL-Casino",
+          playlistTitle: "Casino Heist Jazz",
+          playlistUrlOrId: "PL-Casino",
+          source: "account",
+          shuffleEnabled: false
+        },
+        encounterId: "3403",
+        encounterName: "The Twin Fangs",
         isDefault: false
       }
     ],
     seenEncounters: [
-      { encounterId: "3133", encounterName: "Dimensius, the All-Devouring", difficultyId: 16, groupSize: 20 },
-      { encounterId: "3014", encounterName: "Rik Reverb", difficultyId: 15, groupSize: 20 }
+      { encounterId: "3401", encounterName: "Ula'tek", difficultyId: 16, groupSize: 20 },
+      { encounterId: "3404", encounterName: "Kith'ix", difficultyId: 16, groupSize: 20 },
+      { encounterId: "3405", encounterName: "Rotmire", difficultyId: 16, groupSize: 20 },
+      { encounterId: "3402", encounterName: "Sszorak", difficultyId: 15, groupSize: 20 },
+      { encounterId: "3403", encounterName: "The Twin Fangs", difficultyId: 15, groupSize: 20 }
     ],
     preloadEnabled: true,
-    playbackVolume: 72
+    playbackVolume: 0.72
   },
   providers: [
     { id: "youtube", label: "YouTube" },
@@ -148,7 +168,7 @@ contextBridge.exposeInMainWorld("wowPullPlaylist", {
     setTimeout(() => {
       callback({
         message: "Watcher armed and primed Mythic Pull Mix.",
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toLocaleTimeString()
       });
     }, 250);
     return () => undefined;
@@ -175,23 +195,16 @@ async function click(window, selector) {
   await waitForRender(window);
 }
 
-async function showSettingsSection(window, section) {
-  await window.webContents.executeJavaScript(`
-    document.querySelector('[data-settings-section="${section}"]')?.click();
-  `);
-  await waitForRender(window);
-}
-
 async function main() {
   await fs.access(rendererHtml);
   await fs.mkdir(outputDir, { recursive: true });
   await fs.writeFile(preloadPath, mockPreload, "utf8");
 
   const window = new BrowserWindow({
-    width: 1440,
-    height: 1000,
+    width: 1180,
+    height: 860,
     show: false,
-    backgroundColor: "#101820",
+    backgroundColor: "#0a0909",
     webPreferences: {
       contextIsolation: true,
       preload: preloadPath
@@ -199,15 +212,19 @@ async function main() {
   });
 
   await window.loadFile(rendererHtml);
+  // A hidden window does not run transitions, so skip to their end state.
+  await window.webContents.insertCSS("*, *::before, *::after { transition: none !important; }");
+  await waitForRender(window);
+  // The first capture makes a hidden window paint. The second one has the final state.
+  await window.webContents.capturePage();
   await waitForRender(window);
   await capture(window, "dashboard.png");
 
-  await click(window, "#openSettings");
-  await showSettingsSection(window, "playlistProviders");
-  await capture(window, "playlist-providers.png");
-
-  await showSettingsSection(window, "encounterPlaylists");
+  await click(window, ".raid .cue-line");
   await capture(window, "boss-cues.png");
+
+  await click(window, '[data-view="setup"]');
+  await capture(window, "playlist-providers.png");
 
   window.destroy();
   await fs.rm(preloadPath, { force: true });
