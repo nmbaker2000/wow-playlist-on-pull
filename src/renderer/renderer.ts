@@ -723,14 +723,27 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
 
   if (cue.selection.providerId === "local") {
     const summary = document.createElement("strong");
-    summary.textContent = getLocalMediaSummary(getLocalMedia(cue.selection));
+    const nameInput = createInput("", cue.selection.playlistTitle ?? "");
+    nameInput.maxLength = 80;
+    const nameLabel = createLabel("Playlist name", nameInput);
+    const updateFields = () => {
+      summary.textContent = getLocalMediaSummary(getLocalMedia(cue.selection));
+      nameInput.placeholder = getLocalMediaName(getLocalMedia(cue.selection));
+      nameLabel.hidden = !hasConfiguredPlaylistSelection(cue.selection);
+    };
+    updateFields();
+    nameInput.addEventListener("input", () => {
+      cue.selection = { ...cue.selection, playlistTitle: nameInput.value.trim() || undefined };
+      onChange();
+    });
     const setLocalMedia = (localMedia: LocalMediaSelection) => {
       // The file dialog may outlive this row, or the cue may have moved to another source.
       if (cue.selection.providerId !== "local") {
         return;
       }
-      cue.selection = createLocalMediaSelection(localMedia, cue.selection.shuffleEnabled);
-      summary.textContent = getLocalMediaSummary(localMedia);
+      const { playlistTitle, shuffleEnabled } = cue.selection;
+      cue.selection = { ...createLocalMediaSelection(localMedia, shuffleEnabled), playlistTitle };
+      updateFields();
       onChange();
     };
     const pick = async (mode: "files" | "folder") => {
@@ -745,9 +758,13 @@ function renderCueFields(fields: HTMLElement, cue: Cue, onChange: () => void): v
     buttons.append(
       createButton("Add files", () => void pick("files")),
       createButton("Add folder", () => void pick("folder")),
-      createButton("Clear", () => setLocalMedia({ filePaths: [], folderPaths: [] }))
+      createButton("Clear", () => {
+        nameInput.value = "";
+        cue.selection = { ...cue.selection, playlistTitle: undefined };
+        setLocalMedia({ filePaths: [], folderPaths: [] });
+      })
     );
-    fields.append(summary, buttons);
+    fields.append(summary, buttons, nameLabel);
     return;
   }
 
@@ -937,14 +954,17 @@ function hasConfiguredPlaylistSelection(selection: PlaylistSelection): boolean {
 
 function getSongName(selection: PlaylistSelection): string {
   if (selection.providerId === "local") {
-    const { filePaths, folderPaths } = getLocalMedia(selection);
-    const paths = [...filePaths, ...folderPaths];
-    return paths.length === 1 ? getFileName(paths[0]) : getLocalMediaSummary({ filePaths, folderPaths });
+    return selection.playlistTitle || getLocalMediaName(getLocalMedia(selection));
   }
 
   return (
     selection.playlistTitle || selection.playlistUrlOrId.replace(/^https?:\/\/(www\.)?/, "") || selection.playlistId || ""
   );
+}
+
+function getLocalMediaName(localMedia: LocalMediaSelection): string {
+  const paths = [...localMedia.filePaths, ...localMedia.folderPaths];
+  return paths.length === 1 ? getFileName(paths[0]) : getLocalMediaSummary(localMedia);
 }
 
 function getFileName(filePath: string): string {

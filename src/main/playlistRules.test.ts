@@ -104,13 +104,14 @@ test("migrates removed Apple Music Web settings to YouTube", () => {
   );
 });
 
-test("migration preserves local media selections", () => {
+test("migration preserves local media selections and their name", () => {
   assert.deepEqual(
     migratePlaylistRuleSettings({
       providerId: "local",
       selection: {
         providerId: "local",
         playlistUrlOrId: "ignored",
+        playlistTitle: "Raid night",
         source: "local",
         shuffleEnabled: true,
         localMedia: {
@@ -125,6 +126,7 @@ test("migration preserves local media selections", () => {
       selection: {
         providerId: "local",
         playlistUrlOrId: "",
+        playlistTitle: "Raid night",
         source: "local",
         shuffleEnabled: true,
         localMedia: {

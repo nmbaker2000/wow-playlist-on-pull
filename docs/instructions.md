@@ -26,7 +26,7 @@ For dependable ad-free YouTube playback, sign in with a YouTube Premium account 
 
 ## 3. Give Bosses Their Own Songs
 
-Click a boss on the **Setlist** to pick its song. Every live Midnight raid boss is listed. Use **Add a boss** for any other. A boss without its own song plays the **Default song**. Bosses from older expansions are not listed, but songs you saved for them still play. Your own files can be individual files, folders, or both. Changes save as you make them.
+Click a boss on the **Setlist** to pick its song. Every live Midnight raid boss is listed. Use **Add a boss** for any other. A boss without its own song plays the **Default song**. Bosses from older expansions are not listed, but songs you saved for them still play. Your own files can be individual files, folders, or both, and you can name them as a playlist. Changes save as you make them.
 
 ![Choosing a song for a boss](images/boss-cues.png)
 

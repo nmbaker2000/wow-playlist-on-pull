@@ -422,7 +422,7 @@ async function preloadConfiguredPlaylist(): Promise<void> {
       sendActivity("Preloading local media");
       window.webContents.setAudioMuted(true);
       window.hide();
-      await loadLocalPlayer(window, tracks, selection.shuffleEnabled, true, settings.playbackVolume);
+      await loadLocalPlayer(window, tracks, selection, true, settings.playbackVolume);
       playerStatus = "ready";
       sendActivity("Local media ready");
     } catch (error) {
@@ -511,7 +511,7 @@ async function playConfiguredPlaylist(pullEvent?: PullEvent): Promise<void> {
     currentPlaybackUrl = playbackUrl;
     playerStatus = "playing";
     window.webContents.setAudioMuted(false);
-    await loadLocalPlayer(window, tracks, selection.shuffleEnabled, false, settings.playbackVolume);
+    await loadLocalPlayer(window, tracks, selection, false, settings.playbackVolume);
     showPlayerWindow(window);
     sendActivity(selection.shuffleEnabled ? "Local media started with shuffle" : "Local media started");
     return;
@@ -734,7 +734,7 @@ async function getProviderAccountStates(): Promise<ProviderAccountState[]> {
 async function loadLocalPlayer(
   window: BrowserWindow,
   tracks: LocalMediaTrack[],
-  shuffleEnabled: boolean,
+  selection: PlaylistRule["selection"],
   preloadOnly: boolean,
   volume: number
 ): Promise<void> {
@@ -746,7 +746,8 @@ async function loadLocalPlayer(
   await window.webContents.executeJavaScript(
     `window.localMediaPlayer.loadQueue(${JSON.stringify({
       tracks,
-      shuffleEnabled,
+      playlistTitle: selection.playlistTitle,
+      shuffleEnabled: selection.shuffleEnabled,
       preloadOnly,
       volume: normalizePlaybackVolume(volume)
     })});`
