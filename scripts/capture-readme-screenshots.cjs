@@ -126,6 +126,9 @@ const state = {
   playerStatus: { state: "ready" }
 };
 
+const emptySong = { providerId: "youtube", playlistUrlOrId: "", source: "manual", shuffleEnabled: false };
+const song = (playlistTitle) => ({ ...emptySong, source: "account", playlistId: "PL-demo", playlistTitle });
+
 contextBridge.exposeInMainWorld("wowPullPlaylist", {
   getState: async () => state,
   selectLog: async () => state.settings.logPath,
@@ -174,7 +177,18 @@ contextBridge.exposeInMainWorld("wowPullPlaylist", {
     return () => undefined;
   },
   onProviderAccounts: noop,
-  onSeenEncounters: noop
+  onSeenEncounters: noop,
+  fightMusic: {
+    get: async () => ({
+      moments: {
+        kill: { selection: song("Champagne Hour"), seconds: 60 },
+        wipe: { selection: emptySong, seconds: 15 }
+      },
+      state: { phase: "idle", cue: null, outcome: null, rehearsal: false, isPreview: false }
+    }),
+    save: async () => undefined,
+    onState: noop
+  }
 });
 `;
 
@@ -225,6 +239,10 @@ async function main() {
 
   await click(window, '[data-view="setup"]');
   await capture(window, "playlist-providers.png");
+
+  await click(window, '[data-view="moments"]');
+  await click(window, "#momentList .cue:nth-child(1) .cue-line");
+  await capture(window, "moments.png");
 
   window.destroy();
   await fs.rm(preloadPath, { force: true });

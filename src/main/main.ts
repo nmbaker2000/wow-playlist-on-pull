@@ -14,6 +14,9 @@ import {
   PlaylistRuleSettings,
   selectPlaylistRule
 } from "./playlistRules";
+import { FightMusic } from "./fightMusic";
+import { registerFightMusicIpc } from "./fightMusicIpc";
+import { MomentPlayer } from "./momentPlayer";
 import { PullDetector, PullEvent } from "./pullDetector";
 import { applyPlaybackVolumeToWebContents, normalizePlaybackVolume } from "./playerVolume";
 import { appIconPath, appId, appName, applyAppWindowIcon } from "./appIdentity";
@@ -99,6 +102,34 @@ let settings: AppSettings = createDefaultSettings();
 
 const rendererPath = path.join(__dirname, "..", "renderer", "index.html");
 const localPlayerPath = path.join(__dirname, "..", "renderer", "localPlayer.html");
+const momentPlayer = new MomentPlayer({
+  createWindow: (providerId) => createPlayerWindow({ show: false, providerId }),
+  loadPaused: loadPausedSong,
+  playFromStart: (window, selection) =>
+    getPlaybackRoute(selection.providerId) === "local-media" ? playLocalPlayerWindow(window) : playPlayerWindow(window),
+  getVolume: () => settings.playbackVolume
+});
+const fightMusic = new FightMusic({
+  getMoments: () => settings.fightMoments,
+  player: momentPlayer,
+  startPullSong: startConfiguredPlaylist,
+  stopPullSong: () =>
+    stopConfiguredPlaylist({ rePreload: settings.preloadEnabled && tailer !== null, closeWindow: false }),
+  publish: (state) => mainWindow?.webContents.send("fight-music:state", state),
+  log: sendActivity,
+  reportError: sendPlayerError
+});
+registerFightMusicIpc(ipcMain, fightMusic, {
+  getMoments: () => settings.fightMoments,
+  saveMoments: async (moments) => {
+    settings.fightMoments = moments;
+    await persistSettings();
+    if (tailer !== null && settings.preloadEnabled) {
+      void fightMusic.prepare();
+    }
+  }
+});
+
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.setName(appName);
 if (process.platform === "win32") {
@@ -151,6 +182,7 @@ function createMainWindow(): void {
   mainWindow.on("closed", () => {
     mainWindow = null;
     stopWatchingLog();
+    fightMusic.stop();
     void stopConfiguredPlaylist({ rePreload: false, closeWindow: true });
   });
 }
@@ -241,6 +273,7 @@ ipcMain.handle("app:set-playback-volume", async (_event, volume: number) => {
   settings.playbackVolume = normalizePlaybackVolume(volume);
   await persistSettings();
   await applyPlaybackVolumeToPlayerWindow(settings.playbackVolume);
+  await applyPlaybackVolumeToPlayerWindow(settings.playbackVolume, momentPlayer.getPlayingWindow());
   return settings.playbackVolume;
 });
 
@@ -283,6 +316,7 @@ ipcMain.handle("app:start-watching", async () => {
 
   tailer.on("line", (line) => {
     const pullEvent = detector.acceptLine(line);
+    fightMusic.acceptLine(line, pullEvent);
     if (!pullEvent) {
       return;
     }
@@ -313,12 +347,14 @@ ipcMain.handle("app:start-watching", async () => {
   sendActivity("Watching combat log");
   if (settings.preloadEnabled) {
     void preloadConfiguredPlaylist();
+    void fightMusic.prepare();
   }
   return { isWatching: true };
 });
 
 ipcMain.handle("app:stop-watching", async () => {
   stopWatchingLog();
+  fightMusic.stop();
   await stopConfiguredPlaylist({ rePreload: false, closeWindow: false });
   sendActivity("Stopped watching");
   return { isWatching: false };
@@ -532,6 +568,7 @@ async function playConfiguredPlaylist(pullEvent?: PullEvent): Promise<void> {
 }
 
 async function stopConfiguredPlaylist(options: { rePreload: boolean; closeWindow: boolean }): Promise<void> {
+  fightMusic.pullSongStopped();
   ++preloadToken;
 
   if (!playerWindow || playerWindow.isDestroyed()) {
@@ -568,6 +605,26 @@ async function stopConfiguredPlaylist(options: { rePreload: boolean; closeWindow
   }
 }
 
+/** Loads a song into a hidden window and leaves it paused at the start. */
+async function loadPausedSong(window: BrowserWindow, selection: PlaylistRule["selection"]): Promise<void> {
+  if (getPlaybackRoute(selection.providerId) === "local-media") {
+    const tracks = await resolveLocalMediaTracks(selection.localMedia ?? { filePaths: [], folderPaths: [] });
+    if (tracks.length === 0) {
+      throw new Error("None of the chosen files can be played. They may have been moved.");
+    }
+    await loadLocalPlayer(window, tracks, selection, true, settings.playbackVolume);
+    return;
+  }
+
+  const playbackUrl = getPlaylistProvider(selection.providerId).buildPlaybackUrl(selection);
+  await waitForProviderPrivacy(selection.providerId);
+  await loadPlayerUrl(window, playbackUrl);
+  await startYouTubePlaylistPageIfNeeded(window, playbackUrl, selection.shuffleEnabled);
+  await settlePlayerWindow();
+  await setupShuffleIfEnabled(window, selection);
+  await pausePlayerWindow(window);
+}
+
 function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProviderId }): BrowserWindow {
   if (playerWindow && !playerWindow.isDestroyed() && playerWindowProviderId === options.providerId) {
     return playerWindow;
@@ -580,7 +637,19 @@ function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProvid
   }
 
   playerWindowProviderId = options.providerId;
-  playerWindow = new BrowserWindow({
+  playerWindow = createPlayerWindow(options);
+  playerWindow.on("closed", () => {
+    playerWindow = null;
+    playerWindowProviderId = null;
+    currentPlaybackUrl = null;
+    playerStatus = "idle";
+  });
+
+  return playerWindow;
+}
+
+function createPlayerWindow(options: { show: boolean; providerId: PlaylistProviderId }): BrowserWindow {
+  const window = new BrowserWindow({
     width: 1100,
     height: 720,
     show: options.show,
@@ -595,18 +664,12 @@ function ensurePlayerWindow(options: { show: boolean; providerId: PlaylistProvid
     }
   });
 
-  applyAppWindowIcon(playerWindow);
-  playerWindow.on("closed", () => {
-    playerWindow = null;
-    playerWindowProviderId = null;
-    currentPlaybackUrl = null;
-    playerStatus = "idle";
-  });
+  applyAppWindowIcon(window);
   if (options.providerId === "youtube") {
-    attachYouTubeWindowPrivacy(playerWindow);
+    attachYouTubeWindowPrivacy(window);
   }
 
-  return playerWindow;
+  return window;
 }
 
 function openYouTubeLoginWindow(): BrowserWindow {

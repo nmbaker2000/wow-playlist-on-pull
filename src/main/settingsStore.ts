@@ -1,6 +1,7 @@
 import { app, safeStorage } from "electron";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { normalizeFightMoments, type FightMoments } from "./fightMoments";
 import {
   createManualPlaylistSelection,
   migratePlaylistRule,
@@ -26,6 +27,7 @@ export interface AppSettings {
   seenEncounters: EncounterInfo[];
   preloadEnabled: boolean;
   playbackVolume: number;
+  fightMoments: FightMoments;
 }
 
 type RawAppSettings = Partial<Omit<AppSettings, "playbackVolume">> & {
@@ -49,7 +51,8 @@ export function createDefaultSettings(): AppSettings {
     playlistRules: [],
     seenEncounters: [],
     preloadEnabled: true,
-    playbackVolume: 1
+    playbackVolume: 1,
+    fightMoments: normalizeFightMoments(undefined)
   };
 }
 
@@ -91,7 +94,8 @@ export function migrateRawSettings(
     playlistRules: (raw.playlistRules ?? []).map((rule) => migratePlaylistRule(rule)),
     seenEncounters: Array.isArray(raw.seenEncounters) ? raw.seenEncounters : [],
     preloadEnabled: typeof raw.preloadEnabled === "boolean" ? raw.preloadEnabled : true,
-    playbackVolume: normalizePlaybackVolume(volumeSource)
+    playbackVolume: normalizePlaybackVolume(volumeSource),
+    fightMoments: normalizeFightMoments(raw.fightMoments)
   };
 }
 
