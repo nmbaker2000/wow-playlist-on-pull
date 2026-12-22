@@ -2,7 +2,7 @@ type PlaylistProviderId = "youtube" | "local";
 type PlaylistProviderAccountActionId = "youtube-login";
 type PlaylistSelectionSource = "manual" | "account" | "local";
 type AppTheme = "dark" | "light";
-type View = "setlist" | "setup";
+type View = "setlist" | "setup" | "recap";
 
 interface PlaylistRule {
   id: string;
@@ -315,6 +315,7 @@ function getElement<T extends Element>(selector: string): T {
 }
 
 function showView(view: View): void {
+  document.body.dataset.view = view;
   viewButtons.forEach((button) => {
     if (button.dataset.view === view) {
       button.setAttribute("aria-current", "page");

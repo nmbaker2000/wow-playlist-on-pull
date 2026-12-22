@@ -41,6 +41,10 @@ Then open WoW Pull Playlist and:
 3. Optionally give a boss its own song. Every live Midnight raid boss is on the setlist.
 4. Click **Start listening** before the pull.
 
+After the raid, **Recap** shows the night: pulls, wipes and kills for each boss, the song that was playing on each kill, and an image to share with your guild.
+
+![Recap of a raid night](docs/images/raid-recap.png)
+
 Supported playback sources:
 
 - YouTube playlist URLs, playlist IDs, and video URLs.
@@ -52,6 +56,8 @@ For YouTube playback without ads, sign in with a YouTube Premium account from th
 ## Privacy and Local Data
 
 The app stores settings in Electron's app data folder on your computer. YouTube OAuth client credentials are written separately with Electron `safeStorage` when secure storage is available.
+
+Raid history is kept in `raid-history.json` in the same folder. The app never uploads it. A recap image leaves your computer only if you share it yourself.
 
 The embedded YouTube session is local to the app. It can store normal browser session data such as cookies, cache, and sign-in state so YouTube playback can reuse your account.
 
