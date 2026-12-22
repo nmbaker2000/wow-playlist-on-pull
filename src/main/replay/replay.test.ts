@@ -113,6 +113,24 @@ test("ignores the pulls in a big old log that is copied into the folder", async 
   assert.deepEqual(events, [`switched ${NEW_LOG}`]);
 });
 
+test("keeps a 15 minute pull going when the game writes nothing until it ends", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const { folder, events, start } = setUp(t);
+  const log = path.join(folder, OLD_LOG);
+  writeFileSync(log, "");
+  await start(log);
+
+  appendFileSync(log, toText(new MadeUpLog().start(ULATEK)));
+  await sleep(100);
+  t.mock.timers.tick(15 * 60_000);
+  await sleep(100);
+  assert.deepEqual(events, ["pull-started Ula'tek"]);
+
+  t.mock.timers.tick(6 * 60_000);
+  await sleep(100);
+  assert.deepEqual(events, ["pull-started Ula'tek", "pull-ended Ula'tek"]);
+});
+
 test("ends a pull when the log goes quiet, but not during a short loading screen", async (t) => {
   const { folder, events, start } = setUp(t, { quietAfterMs: 300 });
   const log = path.join(folder, OLD_LOG);

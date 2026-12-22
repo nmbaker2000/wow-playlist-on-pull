@@ -9,8 +9,8 @@ const MAX_REMAINDER_LENGTH = 1_000_000;
 const READ_CHUNK_BYTES = 1_048_576;
 const READ_INTERVAL_MS = 100;
 const FOLDER_SCAN_INTERVAL_MS = 1_000;
-/** Loading screens leave gaps of up to about 25 seconds in the middle of a pull. */
-const QUIET_AFTER_MS = 90_000;
+/** The game can hold back every line of a fight until it ends, so this must be longer than any boss fight. */
+const QUIET_AFTER_MS = 20 * 60_000;
 /** A log that is already bigger than this when it first shows up was copied into the folder, not started by the game. */
 const MAX_NEW_LOG_BYTES = 20_000_000;
 
