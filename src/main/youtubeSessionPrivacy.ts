@@ -1,7 +1,13 @@
 import { adsAndTrackingLists, ElectronBlocker } from "@ghostery/adblocker-electron";
-import { app, BrowserWindow, shell, session } from "electron";
+import { app, BrowserWindow, ipcMain, shell, session } from "electron";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import {
+  areYouTubeScriptletsStale,
+  loadYouTubeScriptlets,
+  shouldInjectYouTubeScriptlets,
+  type YouTubeScriptlets
+} from "./youtubeScriptlets";
 
 export const YOUTUBE_SESSION_PARTITION = "persist:youtube";
 
@@ -13,6 +19,8 @@ export interface YouTubePrivacyStatus {
   lastError: string | null;
   cacheStatus: "unknown" | "fresh" | "expired" | "rebuilt";
   blockedRequestCounts: Record<string, number>;
+  adScriptsReady: boolean;
+  filteringSuspended: boolean;
 }
 
 interface CreateCachedYouTubeBlockerOptions {
@@ -36,6 +44,8 @@ const ALLOWED_YOUTUBE_TOP_LEVEL_NAVIGATION_HOSTS = new Set([
 
 let blockerReady: Promise<void> | null = null;
 let blocker: ElectronBlocker | null = null;
+let scriptlets: YouTubeScriptlets | null = null;
+let scriptletRefresh: Promise<void> | null = null;
 let privacyStatus: YouTubePrivacyStatus = createInitialYouTubePrivacyStatus();
 
 export function getYouTubeSession(): Electron.Session {
@@ -80,8 +90,22 @@ export function configureYouTubeSessionPrivacy(): Promise<void> {
     event.preventDefault();
   });
 
-  blockerReady ??= enableRequestBlocker(youtubeSession);
+  blockerReady ??= enableYouTubeFiltering(youtubeSession);
   return blockerReady;
+}
+
+/** Turns all YouTube filtering off until the app restarts. Returns false when it was already off. */
+export function suspendYouTubeFiltering(): boolean {
+  if (privacyStatus.filteringSuspended) {
+    return false;
+  }
+
+  const youtubeSession = getYouTubeSession();
+  if (blocker?.isBlockingEnabled(youtubeSession)) {
+    blocker.disableBlockingInSession(youtubeSession);
+  }
+  privacyStatus = { ...privacyStatus, blockingEnabled: false, filteringSuspended: true };
+  return true;
 }
 
 export function attachYouTubeWindowPrivacy(window: BrowserWindow): void {
@@ -134,7 +158,9 @@ export function createInitialYouTubePrivacyStatus(): YouTubePrivacyStatus {
     blockingEnabled: false,
     lastError: null,
     cacheStatus: "unknown",
-    blockedRequestCounts: {}
+    blockedRequestCounts: {},
+    adScriptsReady: false,
+    filteringSuspended: false
   };
 }
 
@@ -177,6 +203,55 @@ function createExpiringCacheReader(options: CreateCachedYouTubeBlockerOptions): 
 
     return options.read(cachePath, readOptions as never);
   }) as typeof fs.readFile;
+}
+
+async function enableYouTubeFiltering(youtubeSession: Electron.Session): Promise<void> {
+  ipcMain.on("youtube:get-scriptlets", (event, pageUrl: unknown) => {
+    event.returnValue = getScriptsForPage(event.sender.session === youtubeSession, pageUrl);
+  });
+  youtubeSession.registerPreloadScript({
+    type: "frame",
+    filePath: path.join(__dirname, "youtubePreload.js")
+  });
+
+  await Promise.all([enableRequestBlocker(youtubeSession), refreshScriptlets()]);
+}
+
+function getScriptsForPage(isYouTubeSession: boolean, pageUrl: unknown): string[] {
+  if (
+    !isYouTubeSession ||
+    privacyStatus.filteringSuspended ||
+    typeof pageUrl !== "string" ||
+    !shouldInjectYouTubeScriptlets(pageUrl)
+  ) {
+    return [];
+  }
+
+  if (!scriptlets || areYouTubeScriptletsStale(scriptlets, Date.now())) {
+    // This page uses what is already loaded. The next one gets the update.
+    void refreshScriptlets();
+  }
+  return scriptlets?.scripts ?? [];
+}
+
+function refreshScriptlets(): Promise<void> {
+  scriptletRefresh ??= loadYouTubeScriptlets({
+    fetch: globalThis.fetch,
+    cachePath: path.join(app.getPath("userData"), "youtube-ad-scripts.json"),
+    read: fs.readFile,
+    write: fs.writeFile
+  })
+    .then((loaded) => {
+      scriptlets = loaded;
+      privacyStatus = { ...privacyStatus, adScriptsReady: true };
+    })
+    .catch((error) => {
+      console.warn("YouTube ad scripts are unavailable.", error);
+    })
+    .finally(() => {
+      scriptletRefresh = null;
+    });
+  return scriptletRefresh;
 }
 
 async function enableRequestBlocker(

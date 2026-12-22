@@ -55,9 +55,9 @@ The app stores settings in Electron's app data folder on your computer. YouTube 
 
 The embedded YouTube session is local to the app. It can store normal browser session data such as cookies, cache, and sign-in state so YouTube playback can reuse your account.
 
-The YouTube browser session uses `@ghostery/adblocker-electron` with ads-and-tracking filter lists. The app also blocks unexpected permission prompts, downloads, popups, and top-level navigation outside YouTube or Google sign-in pages.
+The YouTube browser session uses `@ghostery/adblocker-electron` to block ad and tracking requests. It also runs uBlock Origin's YouTube scripts before the page's own code, because YouTube sends video ads inside the reply that starts the video. The app downloads those filters from GitHub and checks for updates about every 8 hours. The app also blocks unexpected permission prompts, downloads, popups, and top-level navigation outside YouTube or Google sign-in pages.
 
-That protection is best effort. It is not a guarantee that YouTube ads will be removed, and YouTube may interrupt playback when it detects request blocking. YouTube Premium is the supported path for dependable no-ad playback.
+That protection is best effort. YouTube changes often, so ads can return until the filters catch up, and YouTube may interrupt playback or limit a signed-in account when it detects ad blocking. If a video has not started after about 15 seconds, the app turns YouTube filtering off until the next restart and loads the video again. YouTube Premium is the supported path for dependable no-ad playback.
 
 ## Developing
 
