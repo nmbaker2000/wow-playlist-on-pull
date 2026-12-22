@@ -71,7 +71,7 @@ test("a setlist survives the trip to a guildmate and plays on the same bosses", 
         desktopApp: "spotify"
       })
     ],
-    { finalPush: { selection: youtube(`https://www.youtube.com/watch?v=${VIDEO}`), healthPercent: 20 } }
+    { wipe: { selection: youtube(`https://www.youtube.com/watch?v=${VIDEO}`), seconds: 30 } }
   );
 
   const shared = readShareCode(createShareMessage(share(mine)));
@@ -87,8 +87,8 @@ test("a setlist survives the trip to a guildmate and plays on the same bosses", 
   assert.equal(sszorak.selection.playlistUrlOrId, "https://ice1.somafm.com/metal-128-mp3");
   const fangs = selectPlaylistRule(theirs.playlistRules, { encounterName: "The Twin Fangs" });
   assert.equal(fangs.selection.playlistUrlOrId, "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
-  assert.equal(theirs.fightMoments.finalPush.healthPercent, 20);
-  assert.ok(getSelection(theirs, { kind: "moment", id: "finalPush" }));
+  assert.equal(theirs.fightMoments.wipe.seconds, 30);
+  assert.ok(getSelection(theirs, { kind: "moment", id: "wipe" }));
 });
 
 test("nothing private is in a code", () => {
@@ -202,8 +202,8 @@ test("hostile places and shapes are refused", () => {
     { kind: "boss", encounterId: 3492 },
     { kind: "boss", encounterId: "3492; rm", encounterName: "Ula'tek" },
     { kind: "moment", id: "__proto__" },
-    { kind: "moment", id: "kill", setting: 1e9 },
-    { kind: "moment", id: "finalPush", setting: "10" }
+    { kind: "moment", id: "kill", seconds: 1e9 },
+    { kind: "moment", id: "wipe", seconds: "10" }
   ]) {
     assert.throws(() => readShareCode(forge({ items: [{ slot, song }] })), /nothing was loaded/, JSON.stringify(slot));
   }

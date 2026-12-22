@@ -1,5 +1,5 @@
 import type { PlaylistSelection } from "../playlistProviders";
-import { getSelection, getSlotKey, listSlots, putSelection, readMomentSetting, type Setlist, type SetlistSlot } from "./setlist";
+import { getSelection, getSlotKey, listSlots, putSelection, type Setlist, type SetlistSlot } from "./setlist";
 import type { SharedSetlist } from "./shareCode";
 import { isSameSong, toSelection, toSharedSong, type SharedSongResult } from "./sharedSong";
 
@@ -39,10 +39,10 @@ export interface SetlistImport {
   wanted: WantedSong[];
 }
 
-/** What was in a slot, with the setting that belongs to it. */
+/** What was in a slot, and for a moment how long it plays. */
 interface SlotContent {
   selection: PlaylistSelection | null;
-  setting?: number;
+  seconds?: number;
 }
 
 export function listOutgoing(setlist: Setlist): OutgoingItem[] {
@@ -116,7 +116,7 @@ export function undoImport(
       keptCount += 1;
       continue;
     }
-    next = putSelection(next, withSetting(slot, before.setting), before.selection, createId);
+    next = putSelection(next, withSeconds(slot, before.seconds), before.selection, createId);
   }
   return { setlist: next, keptCount };
 }
@@ -133,12 +133,12 @@ function useKnownName(slot: SetlistSlot, seen: KnownEncounter[]): SetlistSlot {
 function readContent(setlist: Setlist, slot: SetlistSlot): SlotContent {
   return {
     selection: getSelection(setlist, slot),
-    ...(slot.kind === "moment" ? readMomentSetting(setlist.fightMoments, slot.id) : {})
+    ...(slot.kind === "moment" ? { seconds: setlist.fightMoments[slot.id].seconds } : {})
   };
 }
 
-function withSetting(slot: SetlistSlot, setting: number | undefined): SetlistSlot {
-  return slot.kind === "moment" ? { ...slot, setting } : slot;
+function withSeconds(slot: SetlistSlot, seconds: number | undefined): SetlistSlot {
+  return slot.kind === "moment" ? { ...slot, seconds } : slot;
 }
 
 function isSameSelection(left: PlaylistSelection, right: PlaylistSelection | null): boolean {

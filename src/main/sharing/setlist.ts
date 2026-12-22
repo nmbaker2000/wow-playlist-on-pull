@@ -24,8 +24,7 @@ export interface Setlist {
 export type SetlistSlot =
   | { kind: "default" }
   | { kind: "boss"; encounterId?: string; encounterName?: string }
-  /** setting is the boss health for the final push, or how many seconds a kill or wipe song plays. */
-  | { kind: "moment"; id: FightMomentId; setting?: number };
+  | { kind: "moment"; id: FightMomentId; seconds?: number };
 
 export function getSlotKey(slot: SetlistSlot): string {
   switch (slot.kind) {
@@ -49,7 +48,7 @@ export function listSlots(setlist: Setlist): Array<{ slot: SetlistSlot; selectio
         ...(encounterName ? { encounterName } : {})
       })
     ),
-    ...FIGHT_MOMENT_IDS.map((id): SetlistSlot => ({ kind: "moment", id, ...readMomentSetting(setlist.fightMoments, id) }))
+    ...FIGHT_MOMENT_IDS.map((id): SetlistSlot => ({ kind: "moment", id, seconds: setlist.fightMoments[id].seconds }))
   ];
   const seen = new Set<string>();
   return slots.flatMap((slot) => {
@@ -93,16 +92,9 @@ export function putSelection(
   const moment = {
     ...setlist.fightMoments[slot.id],
     selection: filled,
-    ...(slot.setting === undefined ? {} : { [slot.id === "finalPush" ? "healthPercent" : "seconds"]: slot.setting })
+    ...(slot.seconds === undefined ? {} : { seconds: slot.seconds })
   };
   return { ...setlist, fightMoments: normalizeFightMoments({ ...setlist.fightMoments, [slot.id]: moment }) };
-}
-
-export function readMomentSetting(moments: FightMoments, id: FightMomentId): { setting?: number } {
-  if (id === "bloodlust") {
-    return {};
-  }
-  return { setting: id === "finalPush" ? moments.finalPush.healthPercent : moments[id].seconds };
 }
 
 function putBossRule(

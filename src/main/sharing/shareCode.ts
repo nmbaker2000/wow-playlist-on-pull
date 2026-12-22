@@ -122,13 +122,12 @@ function readSlot(raw: unknown): SetlistSlot {
 
   if (value.kind === "moment" && FIGHT_MOMENT_IDS.includes(value.id as FightMomentId)) {
     const id = value.id as FightMomentId;
-    const { setting } = value;
-    if (id === "bloodlust" || setting === undefined) {
+    const { seconds } = value;
+    if (seconds === undefined) {
       return { kind: "moment", id };
     }
-    const [min, max] = id === "finalPush" ? [1, 50] : [0, 3600];
-    if (typeof setting === "number" && setting >= min && setting <= max) {
-      return { kind: "moment", id, setting };
+    if (typeof seconds === "number" && seconds >= 0 && seconds <= 3600) {
+      return { kind: "moment", id, seconds };
     }
   }
 

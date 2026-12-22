@@ -6,7 +6,7 @@ namespace Share {
   type Slot = IncomingItem["slot"];
 
   const DISCORD_LIMIT = 2_000;
-  const MOMENT_NAMES = { bloodlust: "Bloodlust", finalPush: "Last few percent", kill: "Boss kill", wipe: "Wipe" };
+  const MOMENT_NAMES = { kill: "Boss kill", wipe: "Wipe" };
 
   const api = window.wowPullPlaylist.sharing;
   const pasted = getElement<HTMLTextAreaElement>("#shareText");
@@ -376,7 +376,7 @@ namespace Share {
     if (slot.kind === "boss") {
       return slot.encounterName || `Encounter ${slot.encounterId}`;
     }
-    return slot.id === "finalPush" && slot.setting ? `Last ${slot.setting}%` : MOMENT_NAMES[slot.id];
+    return MOMENT_NAMES[slot.id];
   }
 
   function setNote(message: string, isProblem = false): void {
