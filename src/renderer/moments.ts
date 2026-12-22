@@ -61,6 +61,10 @@ async function loadMoments(): Promise<void> {
   const api = window.wowPullPlaylist.fightMusic;
   api.onState(showFight);
   stopSongButton.addEventListener("click", () => {
+    if (isKeyOn()) {
+      void window.wowPullPlaylist.keyMusic.stopSong().catch(showKeyError);
+      return;
+    }
     void (fight?.rehearsal ? api.stopRehearsal() : api.stopSong()).catch(showMomentError);
   });
   rehearseButtons.forEach((button) => {
@@ -134,6 +138,7 @@ function createMomentIntro(options: MomentOptions): HTMLElement[] {
       createNumberPicker("Starts at", choices, finalPush.healthPercent, (percent) => {
         finalPush.healthPercent = percent;
         renderMoments();
+        scheduleMomentSave();
       })
     ];
   }
@@ -143,6 +148,7 @@ function createMomentIntro(options: MomentOptions): HTMLElement[] {
     about,
     createNumberPicker("Stops after", SONG_LENGTH_CHOICES, moment.seconds, (seconds) => {
       moment.seconds = seconds;
+      scheduleMomentSave();
     })
   ];
 }
@@ -158,7 +164,6 @@ function createNumberPicker(
   picker.value = String(value);
   picker.addEventListener("change", () => {
     onPick(Number(picker.value));
-    scheduleMomentSave();
   });
   return createLabel(text, picker);
 }

@@ -17,12 +17,14 @@
   font-variation-settings: "opsz" 11;
 }
 
-#momentNote {
+#momentNote,
+#keyNote {
   color: var(--danger);
   font-weight: 600;
 }
 
-#momentNote:empty {
+#momentNote:empty,
+#keyNote:empty {
   display: none;
 }
 

@@ -41,13 +41,13 @@ export function hasSong(selection: PlaylistSelection): boolean {
     : Boolean(selection.playlistUrlOrId.trim() || selection.playlistId);
 }
 
-function readSelection(selection: PlaylistSelection | undefined): PlaylistSelection {
+export function readSelection(selection: PlaylistSelection | undefined): PlaylistSelection {
   // A moment plays while the pull song waits, and a music app can only do one of the two.
   return selection && selection.providerId !== "desktop-app"
     ? normalizePlaylistSelection(selection)
     : createManualPlaylistSelection("youtube", "");
 }
 
-function readNumber(value: unknown, min: number, max: number, fallback: number): number {
+export function readNumber(value: unknown, min: number, max: number, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }

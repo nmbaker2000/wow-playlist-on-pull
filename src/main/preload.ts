@@ -2,6 +2,9 @@ import { contextBridge, ipcRenderer } from "electron";
 import type { FightMomentId, FightMoments } from "./fightMoments";
 import type { FightMusicState } from "./fightMusic";
 import type { FightOutcome } from "./fightTracker";
+import type { Dungeon } from "./keys/dungeons";
+import type { KeyMusicState } from "./keys/keyMusic";
+import type { KeySongs } from "./keys/keySongs";
 import type { PlayerStatus } from "./playerLifecycle";
 import type { PullEvent } from "./pullDetector";
 import type { PlaylistProviderAccountActionId, PlaylistProviderId } from "./playlistProviders";
@@ -25,6 +28,20 @@ const fightMusic = {
     const listener = (_event: Electron.IpcRendererEvent, state: FightMusicState) => callback(state);
     ipcRenderer.on("fight-music:state", listener);
     return () => ipcRenderer.off("fight-music:state", listener);
+  }
+};
+
+const keyMusic = {
+  get: (): Promise<{ dungeons: Dungeon[]; songs: KeySongs; state: KeyMusicState }> =>
+    ipcRenderer.invoke("key-music:get"),
+  save: (songs: KeySongs): Promise<void> => ipcRenderer.invoke("key-music:save", songs),
+  rehearse: (challengeId: string, result: "timed" | "overtime"): Promise<void> =>
+    ipcRenderer.invoke("key-music:rehearse", challengeId, result),
+  stopSong: (): Promise<void> => ipcRenderer.invoke("key-music:stop-song"),
+  onState: (callback: (state: KeyMusicState) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: KeyMusicState) => callback(state);
+    ipcRenderer.on("key-music:state", listener);
+    return () => ipcRenderer.off("key-music:state", listener);
   }
 };
 
@@ -186,7 +203,8 @@ const api = {
     ipcRenderer.on("app:seen-encounters", listener);
     return () => ipcRenderer.off("app:seen-encounters", listener);
   },
-  fightMusic
+  fightMusic,
+  keyMusic
 };
 
 contextBridge.exposeInMainWorld("wowPullPlaylist", api);

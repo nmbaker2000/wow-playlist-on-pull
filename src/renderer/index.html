@@ -66,6 +66,7 @@
       <nav class="page-nav" aria-label="Pages">
         <button type="button" data-view="setlist" aria-current="page">Setlist</button>
         <button type="button" data-view="moments">Moments</button>
+        <button type="button" data-view="keys">Keys</button>
         <button type="button" data-view="recap">Recap</button>
         <button type="button" data-view="setup">Setup</button>
         <p id="saveNote" role="status"></p>
@@ -168,6 +169,21 @@
         </section>
       </div>
 
+      <div data-page="keys" hidden>
+        <p class="page-lead">Songs for Mythic+. The run plays from the start of a key to its end, and each boss can interrupt it.</p>
+        <div id="keySongs"></div>
+        <section class="rehearsal">
+          <h2>Rehearse</h2>
+          <p class="muted">Hear a whole key in half a minute, with your songs, without the game.</p>
+          <div class="buttons">
+            <button type="button" data-rehearse-key="timed">Rehearse a timed key</button>
+            <button type="button" data-rehearse-key="overtime">Rehearse an overtime key</button>
+          </div>
+          <p id="keyNote" role="status"></p>
+        </section>
+        <div id="dungeons" class="seasons"></div>
+      </div>
+
       <div data-page="moments" hidden>
         <p class="page-lead">Give the turning points of a fight their own song.</p>
         <div id="momentList"></div>
@@ -183,6 +199,7 @@
       </div>
     </main>
     <script src="./moments.js"></script>
+    <script src="./keys.js"></script>
     <script src="./songList.js"></script>
     <script src="./renderer.js"></script>
     <script src="./recapImage.js"></script>
