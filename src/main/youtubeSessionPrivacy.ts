@@ -59,7 +59,6 @@ export async function clearYouTubeSessionData(): Promise<void> {
         "indexdb",
         "localstorage",
         "shadercache",
-        "websql",
         "serviceworkers",
         "cachestorage"
       ]

@@ -13,18 +13,18 @@ For a screenshot-backed setup walkthrough, see [docs/instructions.md](docs/instr
 ## Install on Windows
 
 1. Open the [latest GitHub Release](https://github.com/nmbaker2000/wow-playlist-on-pull/releases).
-2. Download the `WoW Pull Playlist-Setup-...-x64.exe` installer.
+2. Download the `WoW.Pull.Playlist-Setup-...-x64.exe` installer.
 3. Download `SHA256SUMS.txt` from the same release.
 4. Optional but recommended: verify the installer hash in PowerShell.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 ".\WoW Pull Playlist-Setup-*-x64.exe"
+Get-FileHash -Algorithm SHA256 ".\WoW*Playlist-Setup-*-x64.exe"
 Get-Content ".\SHA256SUMS.txt"
 ```
 
-The hash from `Get-FileHash` should match the hash listed for the installer in `SHA256SUMS.txt`.
+The hash from `Get-FileHash` should match the hash listed for the installer in `SHA256SUMS.txt`. Upper and lower case do not matter, and the file name there has spaces where the download has dots.
 
-If the release is unsigned, Windows SmartScreen may warn that the publisher is unknown. That warning is expected for unsigned builds and does not by itself mean the installer was changed. Verifying the checksum helps confirm the downloaded file matches the release asset.
+Releases are currently unsigned, so Windows SmartScreen may warn that the publisher is unknown. That warning is expected and does not by itself mean the installer was changed. Verifying the checksum helps confirm the downloaded file matches the release asset.
 
 ## First Run
 
@@ -92,7 +92,7 @@ npm run build
 
 The Windows release workflow builds an NSIS installer and a `SHA256SUMS.txt` checksum file. Tag builds also publish those files to GitHub Releases.
 
-Release signing details are in [docs/windows-release-signing.md](docs/windows-release-signing.md).
+Releases are currently unsigned. The workflow signs the installer only when a signing certificate is configured. Build, publishing, and signing details are in [docs/windows-release-signing.md](docs/windows-release-signing.md).
 
 ## Contributing
 
