@@ -15,14 +15,14 @@
   "scripts": {
     "clean:dist": "node scripts/clean-build-output.mjs dist",
     "clean:release": "node scripts/clean-build-output.mjs release",
+    "smoke:raid": "npm run build && electron scripts/smoke-raid-replay.cjs",
+    "replay": "npm run build && node scripts/replay-combat-log.mjs",
     "build": "npm run clean:dist && tsc && node scripts/copy-renderer-assets.mjs",
     "dist:win": "npm run clean:release && npm run build && electron-builder --config electron-builder.config.cjs --win nsis --x64 --publish never",
     "start": "npm run build && electron .",
     "dev": "npm run build && electron .",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node scripts/run-tests.mjs",
-    "smoke:raid": "npm run build && electron scripts/smoke-raid-replay.cjs",
-    "replay": "npm run build && node scripts/replay-combat-log.mjs",
     "smoke:youtube": "npm run build && electron scripts/smoke-youtube-playback.cjs",
     "screenshots:readme": "npm run build && electron scripts/capture-readme-screenshots.cjs"
   },
